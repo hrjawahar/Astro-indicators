@@ -4740,7 +4740,12 @@ function buildForeignDepth(d1P, d1LagnaSign, d1Degrees, ascLon, d9Houses, d9Lagn
     const d9LagLord=d9li>=0?V_LORD[d9LagnaSign]:null;
     const d9FourthLord=d9li>=0?V_LORD[V_SIGNS[(d9li+3)%12]]:null;
     const d9SeventhLord=d9li>=0?V_LORD[V_SIGNS[(d9li+6)%12]]:null;
-    const d9Roots = [d9LagLord,d9FourthLord,d9SeventhLord].filter(Boolean).some(p=>{ const h=d9HouseOf(p); return h&&[9,12].includes(h); }) || [9,12].some(h=>(d9Houses&&d9Houses[h]||[]).includes("Rahu"));
+    // SOP Step 2.2: "D9 lagna/4th/7th lord connects to the D9 9th or 12th house (OR RAHU)". The
+    // "or Rahu" connection — one of those lords CONJUNCT Rahu in the D9 — is a core foreign signature
+    // (e.g. the D9 4th/7th lord conjunct Rahu in the D9 7th = married/second-half life abroad), so it
+    // counts even when the lord is not itself in the D9 9th/12th.
+    const d9RahuHouse=d9HouseOf("Rahu");
+    const d9Roots = [d9LagLord,d9FourthLord,d9SeventhLord].filter(Boolean).some(p=>{ const h=d9HouseOf(p); return h&&([9,12].includes(h) || (d9RahuHouse&&h===d9RahuHouse)); }) || [9,12].some(h=>(d9Houses&&d9Houses[h]||[]).includes("Rahu"));
     let d10Career=null;
     try{
       const d10=buildVargaChart("D10", d1Degrees, ascLon);
@@ -4796,16 +4801,27 @@ function buildForeignDepth(d1P, d1LagnaSign, d1Degrees, ascLon, d9Houses, d9Lagn
     const d1Strong = settlementVotes>=2;
     const d4Perm = !!(d4Gate&&d4Gate.permanent);
     const d4Return = !!(d4Gate&&d4Gate.returnPull);
-    const chartsAgreeing = [d1Strong, d4Perm, (d9Roots||!!d10Career)].filter(Boolean).length;
+    // Deep foreign WIRING corroboration (SOP Step 1.2 + the 12th Videsha-bhava): the nodal-nakshatra
+    // gate is wired AND a natural benefic sits in the 12th house of foreign lands.
+    const beneficIn12 = occ(12).some(p=>["Venus","Jupiter"].includes(p));
+    const foreignWiring = !!(nakshatraGate&&nakshatraGate.wired) && beneficIn12;
+    // CONVERGENCE model (SOP Phase 4 = "High Convergence, 3-4 charts"; SOP Step 2.1 = "D4 is the MOST
+    // critical" residence chart). D4-permanent anchors the permanence; D1 (structural), D9 (roots),
+    // D10 (career) and the deep wiring are the corroborating votes. Earlier this gated on D1 being
+    // independently strong, which over-ruled a permanent D4 and produced false negatives (a native
+    // with a textbook permanent D4 + D9-roots-via-Rahu + nodal wiring but a light D1 was misread as a
+    // temporary/home-based arc). Corrected to the SOP's own convergence rule — NOT tuned to any chart;
+    // the distribution is re-validated to keep Permanent a genuine minority.
+    const corroborating = [d1Strong, d9Roots, !!d10Career, foreignWiring].filter(Boolean).length;
+    const chartsAgreeing = (d4Perm?1:0) + corroborating;
     let trajectory, trajectoryNote;
-    if(d1Strong && d4Perm){
-      // The two most decisive charts (D1 structural + D4 residence) both point to permanent
-      // relocation. 3+ charts = high convergence; 2 = a strong probability that firms up as the
-      // foreign periods run.
+    if( (d1Strong && d4Perm) || (d4Perm && corroborating>=2) ){
+      // Permanence requires the D4 residence chart PLUS genuine convergence: either an independently
+      // strong D1, or D4 + two corroborating charts/wiring (3+ charts agreeing).
       trajectory="Permanent Foreign Settlement";
       trajectoryNote = chartsAgreeing>=3
         ? "a strong, multi-chart case for building a long-term life abroad — PR, citizenship or a permanent overseas home is a real probability across the decades"
-        : "a strong probability of long-term settlement: your birth chart and the residence chart (D4) agree on a genuine change of base, firming up as the foreign periods run; the marriage and career charts add their weight when their own periods activate";
+        : "a strong probability of long-term settlement: your residence chart (D4) and birth chart agree on a genuine change of base, firming up as the foreign periods run; the marriage and career charts add their weight when their own periods activate";
     } else if((settlementVotes>=1||d10Career) && (fourthAnchored||d4Return) && !d4Perm){
       trajectory="Education / Career Launch Abroad → Later Return";
       trajectoryNote="a strong window for higher studies or several years of global career-building, followed by a natural pull back toward India in mid-life — a two-stage arc, not a permanent uprooting";
@@ -4826,7 +4842,14 @@ function buildForeignDepth(d1P, d1LagnaSign, d1Degrees, ascLon, d9Houses, d9Lagn
     // ── Phase 5 — timing DRIVERS (dates carried by the shared future-compass dasha windows; the
     //    Rahu/Ketu 18-month transit + the Jupiter-Saturn double transit stay PARKED per project
     //    decision — the writer may note slow-planet cycles only as broad corroboration).
-    const relocationDrivers=[...new Set([l9,l12,"Rahu",l10,l4].filter(Boolean))];
+    // Nakshatra activation (SOP Phase 5 timing): a planet that is the nakshatra STAR-LORD of the 12th
+    // lord or of a 12th-house occupant ACTIVATES the foreign-settlement 12th during its own dasha —
+    // so e.g. a Saturn Mahadasha can deliver permanent settlement when Saturn is the star-lord of a
+    // 12th-house planet, even though Saturn is not itself one of the foreign house-lords. This is why
+    // a "slow" dasha can be the exact window that establishes residency.
+    const starLordOf=(p)=>{ const n=(compound&&compound.nakshatra||[]).find(x=>x.planet===p); return n?n.lord:null; };
+    const nakActivators=[...new Set([l12, ...occ(12)].filter(Boolean).map(starLordOf).filter(Boolean))];
+    const relocationDrivers=[...new Set([l9,l12,"Rahu",l10,l4,...nakActivators].filter(Boolean))];
     const returnDrivers=[...new Set([l4,l1,"Jupiter"].filter(Boolean))];
 
     // best "purpose abroad": education (9/5/12 + Rahu), career (10/12 + Rahu), or marriage (D9 7th/Rahu).
