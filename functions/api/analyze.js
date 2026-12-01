@@ -4038,6 +4038,70 @@ function buildChildrenDepth(d1P, d1LagnaSign, fifthLord, d9Houses, d9LagnaSign, 
     else if((occupant && occupant.grade==="smooth") || jupiter.grade==="protective") archetype="A Joyful, Easy Bond";
     else archetype="A Steady Path to Family";
 
+    // ── ALWAYS-ON SOP structural reads (Domain Patch 5) — gentle, pacing-framed, never clinical.
+    // D9 maturation shift of the 5th lord & Jupiter (SOP Step 2.2).
+    let d9Maturation=null;
+    try{
+      const d9li=V_SIGNS.indexOf(d9LagnaSign);
+      if(d9li>=0&&d9Houses){
+        const d9HouseOf=(p)=>{ for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes(p))return h; } return null; };
+        const d9dig=(p)=>{ const h=d9HouseOf(p); return h?vDig(p, V_SIGNS[(d9li+h-1)%12]):null; };
+        const keys=[fifthLord,"Jupiter"].filter(Boolean);
+        const strongD9=(p)=>{ const h=d9HouseOf(p), dd=d9dig(p); return (dd==="Exalted"||dd==="Own sign")||(h&&[1,4,5,7,9,10].includes(h)); };
+        const weakD9=(p)=>{ const h=d9HouseOf(p); return h&&[6,8,12].includes(h); };
+        if(keys.some(p=>afflicted(p)) && keys.some(p=>strongD9(p))) d9Maturation={dir:"rises", note:"early conception stress or youthful parenting anxiety matures into deep pride, stability and support from children as they grow"};
+        else if(keys.some(p=>strong(p)) && keys.some(p=>weakD9(p))) d9Maturation={dir:"space", note:"smooth early childhood years that later ask for conscious emotional space and non-interference as children become independent adults"};
+        else d9Maturation={dir:"steady", note:"a steady parent-child arc — the bond deepens gradually rather than through one dramatic turn"};
+      }
+    }catch(_){}
+
+    // 9th house = Child Bhagyam (the 5th-from-5th): fortune and happiness THROUGH children.
+    const _l9=houseLord(d1LagnaSign,9); const _l9h=hof(_l9);
+    const ninthBhagyam = _l9h ? { ninthLord:_l9, house:_l9h, supportive:[1,4,5,9,10,11].includes(_l9h),
+      note:[1,4,5,9,10,11].includes(_l9h)?"the 9th house (Child Bhagyam, the 5th-from-5th) is well placed — genuine fortune, pride and shared values flowing through your children"
+        :[6,8,12].includes(_l9h)?"the 9th house (Child Bhagyam) asks for patience — the deeper fortune through children ripens later, through bridging generational or value differences"
+        :"the 9th house (Child Bhagyam) is workable — values and fortune pass to children through steady, shared curiosity" } : null;
+
+    // Delay vs DENIAL (SOP ethical guardrail + Patch #2): a delay signature WITH Jupiter/D7 support is
+    // DELAYED / structured timing, never denial, and never a fertility verdict from one chart.
+    const delaySignature = on5("Saturn")||on5("Ketu")||_BARREN_SIGNS.includes(fifthSign)||pacing.grade==="later-timing";
+    const jupiterSupports = (jupiter.grade==="protective") || jStrong;
+    const delayVsDenial = delaySignature ? { delayed:true, supported:jupiterSupports,
+      note: jupiterSupports?"DELAYED / structured timing, NOT denial — a delay signature cushioned by a supportive Jupiter, which classically resolves well once the timing aligns (delay charts routinely succeed with modern medical support or adoption)"
+        :"DELAYED / structured timing (career-first or conscious planning), NOT denial — to be read alongside the partner's chart and medical reality, never a fertility verdict from one chart" } : null;
+
+    // Nakshatra star-lord gate (SOP Step 1.2): star-lords of the 5th lord & Jupiter in a kendra/
+    // trikona/11th → early delays resolve cleanly.
+    let starLordGate=null;
+    try{
+      const slOf=(p)=>{ const n=(compound&&compound.nakshatra||[]).find(x=>x.planet===p); return n?{nakshatra:n.nakshatra, starLord:n.lord, starLordHouse:(n.lordHouse!=null?n.lordHouse:null)}:null; };
+      const details=[["5th lord",fifthLord],["Jupiter","Jupiter"]].map(([role,p])=>{ const i=p?slOf(p):null; return i?{role:(p==="Jupiter"?"Jupiter":role+" "+p),planet:p,...i}:null; }).filter(Boolean);
+      const stable=details.filter(d=>d.starLordHouse!=null&&[1,4,5,7,9,10,11].includes(d.starLordHouse)).length;
+      if(details.length) starLordGate={ stable:stable>=1, details,
+        note:stable>=1?"the nakshatra star-lords of your progeny significators rest in supportive houses — early delays around children tend to resolve cleanly":"the nakshatra star-lords ask for patience — progeny themes settle a little later, through steady alignment" };
+    }catch(_){}
+
+    // 5th-house aspects (planets casting an aspect on the Putra Bhava).
+    const fifthHouseAspects=Object.keys(d1P).filter(p=>p!=="Lagna"&&hof(p)&&hof(p)!==5&&aspectsHouse(p,hof(p),5)).map(p=>({planet:p, benefic:["Jupiter","Venus","Mercury","Moon"].includes(p)}));
+
+    // D7 (Saptamsha) surfaced analysis for the D7 deep-dive section.
+    let d7Analysis=null;
+    try{
+      if(vargaChart&&vargaChart.lagnaSign&&vargaChart.placements){
+        const d7lag=vargaChart.lagnaSign;
+        const d7LagLord=houseLord(d7lag,1), d7FifthLord=houseLord(d7lag,5);
+        d7Analysis={ d7Lagna:d7lag, d7LagLord, d7LagLordPlacement:vargaChart.placements[d7LagLord]||null,
+          d7FifthLord, d7FifthLordPlacement:vargaChart.placements[d7FifthLord]||null,
+          d7FifthOccupants:Object.keys(vargaChart.placements).filter(p=>vargaChart.placements[p].house===5),
+          d7Jupiter:vargaChart.placements.Jupiter||null, d7Venus:vargaChart.placements.Venus||null };
+      }
+    }catch(_){}
+
+    // Timing drivers (Patch #3): the 5th lord, Jupiter (Putrakaraka), the 9th lord, and the D7 5th lord.
+    const childDrivers=[...new Set([fifthLord,"Jupiter",_l9,(d7Analysis&&d7Analysis.d7FifthLord)].filter(Boolean))];
+
+    const sopExtra={ d9Maturation, ninthBhagyam, delayVsDenial, starLordGate, fifthHouseAspects, d7Analysis, childDrivers };
+
     // ── CHILD TEMPERAMENT, EMOTIONAL SENSITIVITY & SPECIAL-CARE MODULE (SOP D5 Step 1.3) ──
     // Rotate the parent's chart (5th house = child's 1st/Ascendant) and read the 5th house/lord,
     // Moon and Mercury. Four temperament profiles. Profiles 1/2/4 are gentle and shown to BOTH
@@ -4045,7 +4109,7 @@ function buildChildrenDepth(d1P, d1LagnaSign, fifthLord, d9Houses, d9LagnaSign, 
     // reading is OWNER-ONLY and lifted to flags.childTemperamentOwner; the paid reader gets only a
     // brief, hopeful, NON-CLINICAL touch. Never a medical/clinical label in ANY edition — this is a
     // probability to explore with developmental/medical professionals, never a diagnosis.
-    if(!ENABLE_CHILD_TEMPERAMENT){ return { pacing, occupant, bondChannel, jupiter, archetype, fifthLord }; }
+    if(!ENABLE_CHILD_TEMPERAMENT){ return { pacing, occupant, bondChannel, jupiter, archetype, fifthLord, ...sopExtra }; }
     const nakOf=(p)=>{ const n=(compound&&compound.nakshatra||[]).find(x=>x.planet===p); return n?n.nakshatra:null; };
     const fifthLordSign=sgn(fifthLord);
     const waterOn5=_WATER_SIGNS.includes(fifthSign) || _WATER_SIGNS.includes(fifthLordSign);
@@ -4162,7 +4226,7 @@ function buildChildrenDepth(d1P, d1LagnaSign, fifthLord, d9Houses, d9LagnaSign, 
       }
     }catch(_){}
 
-    return { pacing, occupant, bondChannel, jupiter, archetype, fifthLord, d1FifthLordInD7, temperament, ownerTemperament };
+    return { pacing, occupant, bondChannel, jupiter, archetype, fifthLord, d1FifthLordInD7, temperament, ownerTemperament, ...sopExtra };
   }catch(_){ return null; }
 }
 
