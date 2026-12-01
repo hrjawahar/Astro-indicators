@@ -28,6 +28,13 @@ const ENABLE_SEPARATION = true;
 //  • Owner-only ADULT intimacy temperament + affair-ignition timing (gated off for public + minors)
 const ENABLE_D10_LENS = true;
 const ENABLE_MARRIAGE_CLASSIFIERS = true;
+// Marriage depth (SOP D7): Neecha-Bhanga mitigation of debilitated Venus/7th-lord penalties, the
+// D1->D9 dignity-upgrade durability read (a weak D1 significator reaching exaltation/own-sign in the
+// navamsha = second-half strengthening, incl. the Mars+Exalted-Saturn D9-7th friction/durability
+// split and the D9-2nd exalted-benefic stability amplifier), and the client-safe karmic-relationship
+// signature (Ketu/Rahu/Saturn on the 7th, the 1-7 nodal axis). Off -> marAff scores exactly as the
+// prior base and flags.marriageDurability / flags.marriageKarmic are null.
+const ENABLE_MARRIAGE_DEPTH = true;
 const ENABLE_OWNER_INTIMATE = true;
 // Client-safe sensitive reframe (paid edition gets relationshipResilience: a score-free, agency-
 // anchored version of the intimacy/affair/separation strands). Off → relationshipResilience is null
@@ -3426,7 +3433,11 @@ function planetAvastha(sign, degInSign){
 function scoreMarriageAffliction(ctx){
   try{
     const { d1P, d9Houses, d9LagnaSign, hLord, lordPlacement, occupants,
-            darakaraka, badhaka, d9LordCaution } = ctx;
+            darakaraka, badhaka, d9LordCaution, compound, depth } = ctx;
+    // Neecha-Bhanga level for a planet (only when marriage-depth is on) — lets a debilitated
+    // 7th lord / Venus whose debilitation is classically cancelled stop reading as pure weakness.
+    const nbLevel=(p)=> (depth && compound && Array.isArray(compound.neechaBhanga))
+      ? ((compound.neechaBhanga.find(x=>x.planet===p)||{}).level || null) : null;
     // Only the HEAVY malefics afflict a house classically; the Sun is a mild, near-universal
     // influence and is NOT counted (its 7th-aspect from the 1st is far too common to mean
     // anything). BENEFICS (Jupiter above all, then Venus / unafflicted Mercury) PROTECT the
@@ -3455,22 +3466,28 @@ function scoreMarriageAffliction(ctx){
 
     // F2 — the 7th lord's own condition
     if(lordPlacement){ const lp=lordPlacement, lw=[]; let w=0;
-      if(lp.dignity==="Debilitated"){ lw.push("debilitated"); w+=2; }
+      if(lp.dignity==="Debilitated"){ const nb=nbLevel(hLord);
+        if(nb==="full"){ clearChecks.push("your 7th lord "+hLord+" is debilitated but its debilitation is cancelled (Neecha Bhanga) — early friction converts to lasting strength as the marriage matures"); }
+        else if(nb==="partial"){ lw.push("debilitated (one classical offset present)"); w+=1; }
+        else { lw.push("debilitated"); w+=2; } }
       if([6,8,12].includes(lp.house)){ lw.push("in the "+ordinalD(lp.house)+" house"); w+=1; }
       const av=planetAvastha(lp.sign, lp.degInSign); if(av&&av.weak){ lw.push(av.note); w+=1; }
       if(aspectors(lp.house, MAL).length && !aspectors(lp.house, BEN).length){ lw.push("under malefic aspect"); w+=1; }
-      if(w>0) add(Math.min(w,3), "your 7th lord "+hLord+" is "+lw.join(", "));
-      else clearChecks.push("your 7th lord "+hLord+" is soundly placed");
+      if(w>0 && lw.length) add(Math.min(w,3), "your 7th lord "+hLord+" is "+lw.join(", "));
+      else if(w===0 && lp.dignity!=="Debilitated") clearChecks.push("your 7th lord "+hLord+" is soundly placed");
     }
 
     // F3 — Venus (Kalatrakaraka) in the birth chart
     const ven=d1P["Venus"];
     if(ven){ const vw=[]; let w=0;
-      if(ven.dignity==="Debilitated"){ vw.push("debilitated"); w+=1; }
+      if(ven.dignity==="Debilitated"){ const nb=nbLevel("Venus");
+        if(nb==="full"){ clearChecks.push("Venus, the marriage significator, is debilitated but cancelled (Neecha Bhanga) — tested early, it gains real strength as life matures"); }
+        else if(nb==="partial"){ vw.push("debilitated (partly offset)"); w+=1; }
+        else { vw.push("debilitated"); w+=1; } }
       if([6,8,12].includes(ven.house)){ vw.push("in the "+ordinalD(ven.house)+" house"); w+=1; }
       const av=planetAvastha(ven.sign, ven.degInSign); if(av&&av.weak){ vw.push(av.note); w+=1; }
-      if(w>0) add(Math.min(w,2), "Venus, the natural significator of marriage, is "+vw.join(", "));
-      else clearChecks.push("Venus, the marriage significator, is well placed");
+      if(w>0 && vw.length) add(Math.min(w,2), "Venus, the natural significator of marriage, is "+vw.join(", "));
+      else if(w===0 && ven.dignity!=="Debilitated") clearChecks.push("Venus, the marriage significator, is well placed");
     }
 
     // F4 — Darakaraka (Jaimini spouse karaka) debilitated or in a dusthana
@@ -5871,6 +5888,78 @@ function buildWealthThroughMarriage(d1P, d1LagnaSign, d9Houses, d9LagnaSign, hLo
   }catch(_){ return null; }
 }
 
+// ── Marriage DURABILITY — D1->D9 dignity-upgrade read (SOP D7 Step 2.1/2.2) ──────────────────
+// A marriage significator that is only modestly placed in the birth chart but reaches EXALTATION or
+// its OWN sign in the navamsha is the classical "second-half strengthening" signature — the engine
+// must not leave it read as plain D1 weakness. Also splits the Mars + exalted/own Saturn (D1 7th
+// lord) conjunction in the D9 7th into an honest friction tag AND a durability tag, and amplifies
+// second-half stability for an exalted/own benefic in the D9 2nd. Client-safe, hopeful, graded.
+function buildMarriageDurability({ d1P, d1LagnaSign, hLord, darakaraka, d9Houses, d9LagnaSign }){
+  try{
+    const d9li=V_SIGNS.indexOf(d9LagnaSign); if(d9li<0||!d9Houses) return null;
+    const d9HouseOf=(p)=>{ for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes(p))return h; } return null; };
+    const d9SignOf=(p)=>{ const h=d9HouseOf(p); return h?V_SIGNS[(d9li+h-1)%12]:null; };
+    const d9Dig=(p)=>{ const s=d9SignOf(p); return s?vDig(p,s):null; };
+    const d1Dig=(p)=> d1P[p]&&d1P[p].dignity;
+    const d1House=(p)=> d1P[p]&&d1P[p].house;
+    // An "upgrade" = reaches exalt/own in D9 while NOT already strong in D1. A D1 debilitation or
+    // dusthana rescued to exalt/own counts outright; an otherwise ordinary (enemy/neutral) D1 planet
+    // counts only on a full D9 EXALTATION (the dramatic lift), to keep the flag genuinely special.
+    const isUpgrade=(p)=>{ if(!d1P[p]) return false; const dd=d9Dig(p);
+      if(dd!=="Exalted" && dd!=="Own sign") return false;
+      const d1d=d1Dig(p), d1h=d1House(p);
+      const d1Weak = d1d==="Debilitated" || [6,8,12].includes(d1h);
+      const d1Strong = d1d==="Exalted" || d1d==="Own sign";
+      return d1Weak ? true : (dd==="Exalted" && !d1Strong); };
+    const roleOf={}; roleOf[hLord]="your 7th lord "+hLord;
+    roleOf.Venus=roleOf.Venus||"Venus (the marriage significator)";
+    roleOf.Jupiter=roleOf.Jupiter||"Jupiter (wisdom in partnership)";
+    roleOf.Moon=roleOf.Moon||"the Moon (emotional warmth)";
+    if(darakaraka) roleOf[darakaraka]="your Darakaraka "+darakaraka+(darakaraka===hLord?" (also your 7th lord)":" (the chart's own spouse significator)");
+    const cands=[...new Set([hLord, darakaraka, "Venus", "Jupiter", "Moon"].filter(Boolean))];
+    const dignityUpgrade=[];
+    for(const p of cands){ if(isUpgrade(p)){ const dd=d9Dig(p);
+      dignityUpgrade.push({ planet:p, role:roleOf[p]||p, d9Sign:d9SignOf(p), d9Dignity:dd,
+        note:(roleOf[p]||p)+" is only modestly placed in the birth chart but reaches "+(dd==="Exalted"?"exaltation":"its own sign")+" in the navamsha — a strong probability that loyalty, commitment and the quality of the bond deepen markedly in the second half of life" }); } }
+    // Mars + exalted/own Saturn (the D1 7th lord) in the D9 7th -> friction AND durability.
+    let d9SeventhSplit=null; const d9_7=(d9Houses[7]||[]);
+    if(d9_7.includes("Mars") && d9_7.includes("Saturn")){ const satDig=d9Dig("Saturn");
+      if((satDig==="Exalted"||satDig==="Own sign") && hLord==="Saturn")
+        d9SeventhSplit={ friction:"Mars and Saturn together in the navamsha 7th bring real heat-and-cold pressure — pace, patience and cool-headed communication matter",
+          durability:"but Saturn, your 7th lord, reaches "+(satDig==="Exalted"?"exaltation":"its own sign")+" in the navamsha 7th — a major structural upgrade: loyalty and commitment strengthen sharply as the marriage matures" }; }
+    // Exalted/own benefic in the D9 2nd -> emotional & financial rootedness in the settled chapter.
+    let d9SecondBenefic=null; const d9_2=(d9Houses[2]||[]);
+    const ben2=d9_2.filter(p=>["Moon","Jupiter","Venus"].includes(p) && (d9Dig(p)==="Exalted"||d9Dig(p)==="Own sign"));
+    if(ben2.length) d9SecondBenefic={ planets:ben2,
+      note:ben2.join(" and ")+(ben2.length>1?" sit":" sits")+" strong in the navamsha 2nd house — a strong probability of emotional rootedness, family warmth and shared financial stability in the mature, settled chapter of the marriage" };
+    if(!dignityUpgrade.length && !d9SeventhSplit && !d9SecondBenefic) return null;
+    const stabilityScore = dignityUpgrade.length + (d9SeventhSplit?1:0) + (d9SecondBenefic?ben2.length:0);
+    const secondHalfStability = stabilityScore>=3?"strong":stabilityScore>=1?"supportive":"neutral";
+    return { dignityUpgrade, d9SeventhSplit, d9SecondBenefic, secondHalfStability };
+  }catch(_){ return null; }
+}
+
+// ── Marriage KARMIC dimension — a client-safe, soul-growth read (never fate, always agency) ──
+// Ketu/Rahu/Saturn on the house of union and the 1-7 nodal axis carry a past-life / karmic quality
+// to partnership. Framed gently and hopefully as the KIND of relational learning this life favours
+// (e.g. Ketu in the 7th = having outgrown surface bonds and seeking depth), a strong probability and
+// a growth theme, never a prediction of loss or a fixed destiny.
+function buildMarriageKarmic({ d1P, d1LagnaSign, hLord }){
+  try{
+    const H=(p)=> d1P[p]&&d1P[p].house;
+    const retro=(p)=> d1P[p]&&d1P[p].retro;
+    const signals=[];
+    if(H("Ketu")===7) signals.push({ tag:"ketu7", note:"Ketu sits in your 7th house — a soul-level, karmic quality to partnership. It can feel as though you have already lived the surface layers of relationship and now quietly seek depth and meaning; purely superficial bonds feel hollow, while a partner who meets you at a deeper, almost familiar level feels like a continuation rather than a beginning. The growth is to stay present and engaged rather than withdrawing once a bond becomes ordinary." });
+    if(H("Rahu")===7) signals.push({ tag:"rahu7", note:"Rahu in your 7th house gives partnership an intense, growth-driving charge — relationships in this life are a vehicle for learning and expansion, often drawing you toward people or backgrounds unlike your own. The invitation is to let the bond evolve you without losing your own centre." });
+    if((H("Rahu")===1&&H("Ketu")===7)||(H("Ketu")===1&&H("Rahu")===7)) signals.push({ tag:"axis17", note:"the Rahu–Ketu axis falls across your 1st and 7th houses — the self-and-other axis carries past-life weight, which makes relationships a central soul-curriculum this life: a repeated invitation to hold your own identity and deep partnership in balance." });
+    if(hLord==="Saturn"||H("Saturn")===7) signals.push({ tag:"saturn7", note:"Saturn's hand on your house of union gives the bond a karmic-contract quality — commitment can feel like dharma and duty as much as romance, and what is built slowly and honestly is what endures. A sense of seriousness or responsibility in love is part of this signature." });
+    if(retro("Jupiter")&&H("Jupiter")===7) signals.push({ tag:"jupiterR7", note:"a retrograde Jupiter in your 7th suggests a revisiting of partnership themes — a sense of returning to unfinished relational lessons to get them right, which can also support a meaningful second chapter." });
+    if(!signals.length) return null;
+    return { present:true, headline:"A Karmic Dimension to Relationship", signals, note:signals[0].note,
+      framing:"Read as a strong probability and a soul-growth theme, never a fixed fate — these signatures describe the KIND of relational learning this life favours, and you keep full agency over how consciously you meet it." };
+  }catch(_){ return null; }
+}
+
 // ── Marriage ARCHETYPE heading — a synthesized characterizing title (V10 style) ──
 // Composes an evocative-but-grounded headline (e.g. "Karmic / Unconventional Union with Second-
 // Half Healing") from signatures the engine already holds: nodes / retrograde on the 7th axis
@@ -6286,7 +6375,8 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
     // D1 7th occupation AND aspects, the 7th-lord condition, Venus (Kalatrakaraka) in D1
     // and D9, the Darakaraka, the Badhakesh-in-7th, and the D9 7th house + lord.
     const marAff = scoreMarriageAffliction({ d1P, d9Houses, d9LagnaSign, hLord, lordPlacement,
-      occupants, darakaraka:_dk, badhaka:(compound&&compound.badhaka)||null, d9LordCaution });
+      occupants, darakaraka:_dk, badhaka:(compound&&compound.badhaka)||null, d9LordCaution,
+      compound, depth:ENABLE_MARRIAGE_DEPTH });
     const afflicted = marAff.afflicted;
     flags.marriageAfflicted=!!afflicted;
     flags.marriageAfflictionDetail=marAff;          // {score,severity,factors,clearChecks}
@@ -6306,6 +6396,11 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
     }
     // V10: archetype heading + Karako Bhava Nashaya (Venus in the 7th) + Upapada longevity/friction axis.
     try{ flags.marriageArchetype = buildMarriageArchetype({ d1P, d1LagnaSign, hLord, marAff, marriageNature:flags.marriageNature, foreignSpouse:flags.foreignSpouse, delayGate:flags.marriageDelayGate, separationRisk:(flags.ownerSensitive&&flags.ownerSensitive.separationRisk), d9Houses }); }catch(_){ flags.marriageArchetype=null; }
+    // Marriage depth (SOP D7): D1->D9 dignity-upgrade durability + client-safe karmic-relationship read.
+    if(ENABLE_MARRIAGE_DEPTH){
+      try{ flags.marriageDurability = buildMarriageDurability({ d1P, d1LagnaSign, hLord, darakaraka:_dk, d9Houses, d9LagnaSign }); }catch(_){ flags.marriageDurability=null; }
+      try{ flags.marriageKarmic = buildMarriageKarmic({ d1P, d1LagnaSign, hLord }); }catch(_){ flags.marriageKarmic=null; }
+    }
     flags.venusKarakoBhava = (d1P.Venus && d1P.Venus.house===7)
       ? { note:"Venus, the significator of marriage, sits in the 7th house itself (Karako Bhava Nashaya) — a pull toward high romantic idealism, over-giving or restlessness rather than effortless ease; the union rewards grounded, realistic expectations." } : null;
     if(_ulSign){ const uli=V_SIGNS.indexOf(_ulSign);

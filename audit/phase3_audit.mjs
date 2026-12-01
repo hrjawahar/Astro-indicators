@@ -11,6 +11,7 @@ const mkA=(mut,tag)=>{ const p=ROOT+"/functions/api/_p3a_"+tag+".mjs"; fs.writeF
 const AON = mkA(s=>s, "on");
 const AOFF= mkA(s=>s.replace("const ENABLE_D10_LENS = true;","const ENABLE_D10_LENS = false;")
                    .replace("const ENABLE_MARRIAGE_CLASSIFIERS = true;","const ENABLE_MARRIAGE_CLASSIFIERS = false;")
+                   .replace("const ENABLE_MARRIAGE_DEPTH = true;","const ENABLE_MARRIAGE_DEPTH = false;")
                    .replace("const ENABLE_CHILD_TEMPERAMENT = true;","const ENABLE_CHILD_TEMPERAMENT = false;")
                    .replace("const ENABLE_HEALTH_DEPTH = true;","const ENABLE_HEALTH_DEPTH = false;")
                    .replace("const ENABLE_WEALTH_DEPTH = true;","const ENABLE_WEALTH_DEPTH = false;")
@@ -48,6 +49,7 @@ function chart(){ const lag=S[rnd(12)]; const deg={__asc:lon(lag,10)}; const ra=
 let mismatch=0, leak=0, ownerHas=0, minorSexualLeak=0, minorLifeOK=0, minorPre18=0, careerFieldsN=0, n=0;
 const nat={love:0,arranged:0,mixed:0,unmarked:0}, frn={none:0,possible:0,notable:0,strong:0}, wth={none:0,possible:0,notable:0,strong:0}, intim={high:0,moderate:0,average:0,reserved:0};
 let careerDepth=0, careerN=0;
+let marDurN=0, marKarN=0, marSoftenBad=0;
 let childLeak=0, childOwnerHas=0, childN=0, childSpecial=0, childRevBad=0, childClientRaw=0;
 let healthN=0, healthRevBad=0, healthDepthN=0; const hdDosha={pitta:0,vata:0,kapha:0};
 let fortuneN=0, fortuneRevBad=0, fortuneDepthN=0, fortunePaternal=0; const fArch={};
@@ -76,10 +78,15 @@ for(let i=0;i<360;i++){
   const clientP=W.buildUserPrompt("marriage", fm, "client");
   if(OWNER_ONLY.some(k=>F[k]!=null && ownerP.includes('"'+k+'"'))) ownerHas++;
   if(OWNER_ONLY.some(k=>clientP.includes('"'+k+'"')) || clientP.includes('"dissolutionWindow"')) leak++;
-  // REVERSIBILITY (marriage): off build has no new marriage flags, identical affliction
+  // MARRIAGE DEPTH presence (D7): D1->D9 durability + karmic reads.
+  if(F.marriageDurability) marDurN++;
+  if(F.marriageKarmic&&F.marriageKarmic.present) marKarN++;
+  // REVERSIBILITY (marriage): off build has NO new/gated marriage flags (classifiers + depth), and the
+  // depth switch may only SOFTEN affliction, never add a new one (on score <= off score = no new error).
   let fmoff; try{ fmoff=Eoff.buildDomainFacts("marriage",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); }catch(e){ continue; }
-  const offClean=(fmoff.flags.marriageNature===undefined&&fmoff.flags.foreignSpouse===undefined&&fmoff.flags.wealthThroughMarriage===undefined&&fmoff.flags.intimacyProfile===undefined&&fmoff.flags.affairTiming===undefined);
-  const sameAff=JSON.stringify(fmoff.flags.marriageAfflictionDetail)===JSON.stringify(F.marriageAfflictionDetail);
+  const offClean=(fmoff.flags.marriageNature===undefined&&fmoff.flags.foreignSpouse===undefined&&fmoff.flags.wealthThroughMarriage===undefined&&fmoff.flags.intimacyProfile===undefined&&fmoff.flags.affairTiming===undefined&&fmoff.flags.marriageDurability===undefined&&fmoff.flags.marriageKarmic===undefined);
+  const sameAff=(F.marriageAfflictionDetail.score <= fmoff.flags.marriageAfflictionDetail.score);
+  if(F.marriageAfflictionDetail.score > fmoff.flags.marriageAfflictionDetail.score) marSoftenBad++;
   // career depth + reversibility
   let fc,fcoff; try{ fc=Eon.buildDomainFacts("career",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"male",""); fcoff=Eoff.buildDomainFacts("career",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"male",""); }catch(e){ fc=null; }
   if(fc){ careerN++; if(fc.flags.careerDivisional&&fc.flags.careerDivisional.d10Lens) careerDepth++;
@@ -181,6 +188,8 @@ console.log("CHILDREN GATE-LEAK (childTemperamentOwner in CLIENT prompt, MUST be
 console.log("CHILDREN — raw special-care wording in CLIENT prompt (MUST be 0): "+childClientRaw+"   "+(childClientRaw===0?"✓ NONE":"✗ RAW LEAK"));
 console.log("CHILDREN — owner prompt carries childTemperamentOwner when present: "+(childSpecial?pc(childOwnerHas,childSpecial):"n/a")+"");
 console.log("CHILDREN REVERSIBILITY (switch off → no temperament layer, no owner flag): mismatches = "+childRevBad+"   "+(childRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
+console.log("MARRIAGE DEPTH (D7): durability flag present "+(100*marDurN/Math.max(n,1)).toFixed(1)+"% | karmic read present "+(100*marKarN/Math.max(n,1)).toFixed(1)+"% of marriage charts");
+console.log("MARRIAGE DEPTH no-new-error (depth switch only softens affliction, never worsens): violations = "+marSoftenBad+"   "+(marSoftenBad===0?"✓ CLEAN":"✗ REGRESSION"));
 console.log("HEALTH — depth produced: "+pc(healthDepthN,healthN)+" of health charts  | dominant dosha "+JSON.stringify(hdDosha));
 console.log("HEALTH REVERSIBILITY (switch off → healthDepth absent): mismatches = "+healthRevBad+"   "+(healthRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("FORTUNE — depth produced: "+pc(fortuneDepthN,fortuneN)+" of fortune charts  | archetypes "+JSON.stringify(fArch));
