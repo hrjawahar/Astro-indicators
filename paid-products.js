@@ -1100,9 +1100,11 @@
   // Shared, language-aware chart text (used by both the flipbook and Word tables).
   const chartNote = (p, d1P, facts) => {
     const a = d1P[p]; if (!a) return ""; const g=_cl();
-    if (a.dignity==="Exalted")     return g? g.note.exalted     : "strong — a genuine asset here";
-    if (a.dignity==="Debilitated") return g? g.note.debilitated : "under pressure — handle with care";
-    if (a.dignity==="Own sign")    return g? g.note.own         : "at home — reliable strength";
+    // DIGNITY ISOLATION (master shared fix #1): dignity is shown per-chart in each column (D1, D9 and
+    // the domain's varga each read their OWN dignity), so the Note carries only the chart-INDEPENDENT
+    // role — the karaka and house-lordship. It must NOT emit a D1 dignity label here, because a single
+    // Note sits across all the divisional columns and a D1 'Exalted — a genuine asset' would misread
+    // onto a D9/D4 row where the planet is actually weak.
     if (p===facts.karakaPlanet)    return g? g.note.karaka(facts.karaka) : "your "+facts.karaka+" — key to this domain";
     if (facts.d1.houseLord===p)    return g? g.note.lord        : "rules your "+facts.houseName+" house";
     // A stellium (3+ planets sharing one house) is a strong, reading-shaping concentration.
@@ -1125,18 +1127,24 @@
     if (!facts || !facts.d1 || !facts.d1.placements) return "";
     const PLANETS = ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
     const d1P = facts.d1.placements;
-    // D9 placements: derive from d9.houses (house→planets) — invert to planet→house
-    const d9P = {};
-    if (facts.d9 && facts.d9.houses) {
+    // D9 placements: prefer the engine's d9.placements (carries sign + house + its OWN navamsha
+    // dignity); fall back to inverting d9.houses (house-only) for older payloads.
+    let d9P = (facts.d9 && facts.d9.placements) || null;
+    if (!d9P && facts.d9 && facts.d9.houses) {
+      d9P = {};
       for (const h of Object.keys(facts.d9.houses)) for (const p of (facts.d9.houses[h]||[])) d9P[p] = { house:+h };
     }
+    d9P = d9P || {};
     const vP = (facts.vargaChart && facts.vargaChart.placements) || null;
     const vLabel = facts.divisional || (domainKey==="marriage"?"D9":"—");
     const showVarga = domainKey !== "marriage";  // marriage's divisional IS D9 — drop the redundant 4th column
+    // dignity suffix for a divisional cell — read STRICTLY from that chart's own dignity, shown only
+    // when non-Neutral so the compact columns don't widen for ordinary placements.
+    const digSuffix = (pl)=> (pl && pl.dignity && pl.dignity!=="Neutral") ? " · "+GDIG(pl.dignity) : "";
     const rows = PLANETS.filter(p=>d1P[p]).map(p => {
       const a = d1P[p];
-      const d9h = d9P[p] ? GHOUSE(d9P[p].house) : "—";
-      const vh = (vP && vP[p]) ? (GS(vP[p].sign)+" "+GHOUSE(vP[p].house)) : "—";
+      const d9h = d9P[p] ? (GHOUSE(d9P[p].house)+digSuffix(d9P[p])) : "—";
+      const vh = (vP && vP[p]) ? (GS(vP[p].sign)+" "+GHOUSE(vP[p].house)+digSuffix(vP[p])) : "—";
       return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)">
         <td style="font-weight:600;padding:2px 4px">${esc(GP(p))}</td>
         <td style="padding:2px 4px">${esc(GS(a.sign))} ${esc(GHOUSE(a.house))}${a.dignity&&a.dignity!=="Neutral"?" · "+esc(GDIG(a.dignity)):""}</td>

@@ -125,8 +125,8 @@ const FUNCTIONAL_STATUS = {
   Libra:      ["M",  "M",  "M",  "B",  "N",  "N",  "Y",   "N",  "N"],
   Scorpio:    ["M",  "B",  "Y",  "N",  "M",  "M",  "M",   "N",  "N"],
   Sagittarius:["N",  "M",  "M",  "M",  "N",  "N",  "M",   "N",  "N"],
-  Capricorn:  ["M",  "M",  "Y",  "B",  "N",  "M",  "N",   "N",  "N"],
-  Aquarius:   ["M",  "M",  "N",  "B",  "N",  "M",  "N",   "N",  "N"],
+  Capricorn:  ["M",  "M",  "Y",  "B",  "N",  "Y",  "N",   "N",  "N"],
+  Aquarius:   ["M",  "M",  "N",  "B",  "N",  "Y",  "N",   "N",  "N"],
   Pisces:     ["M",  "N",  "M",  "N",  "B",  "N",  "M",   "N",  "N"],
 };
 const FS_PLANETS = ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
@@ -1802,7 +1802,7 @@ const COMPOUND_PATTERNS = [
       { label: 'Sun strong (not combust, not in dusthana)',  pass: !!c.sunH && !c.dust.includes(c.sunH) },
       { label: 'Lagna lord in supportive house',            pass: !!c.ph(c.lagnaLord) && !c.dust.includes(c.ph(c.lagnaLord)) },
       { label: 'No malefics in H1',                        pass: !c.h(1).some(p=>['Saturn','Mars'].includes(p)) },
-      { label: 'Moon strong (exalted, own or in trikona)', pass: !!c.moonH && (c.trik.includes(c.moonH) || (A.HOUSE_SIGN_BY_LAGNA[c.lagna]?.[c.moonH] && A.dignityModifier('Moon', A.HOUSE_SIGN_BY_LAGNA[c.lagna][c.moonH]) >= 1)) },
+      { label: 'Moon strong (exalted, own or in trikona)', pass: !!c.moonH && (c.trik.includes(c.moonH) || (HOUSE_SIGN_BY_LAGNA[c.lagna]?.[c.moonH] && dignityModifier('Moon', HOUSE_SIGN_BY_LAGNA[c.lagna][c.moonH]) >= 1)) },
     ],
     indication: 'The physical constitution carries genuine resilience. Recovery from illness tends to be stronger and faster than average. The pattern of this constitution is that it stores energy effectively and draws on reserves when needed.',
     caution: 'A robust constitution can mask early warning signals — the native may dismiss symptoms that deserve attention precisely because they generally feel strong. Regular preventive check-ups matter more for this constitution than for those who feel challenges more acutely.',
@@ -1817,7 +1817,7 @@ const COMPOUND_PATTERNS = [
       { label: 'Rahu in pleasure houses (H1, H2, H5, H7)',        pass: !!c.rahuH && [1,2,5,7].includes(c.rahuH) },
       { label: 'Moon and Rahu conjunct',                          pass: !!c.rahuH && c.rahuH === c.moonH },
       { label: 'H2 afflicted by Rahu/Saturn without Jupiter',     pass: c.h(2).some(p=>['Rahu','Saturn'].includes(p)) && !c.h(2).includes('Jupiter') },
-      { label: 'Jupiter debilitated',                             pass: !!c.jupH && A.dignityModifier('Jupiter', A.HOUSE_SIGN_BY_LAGNA[c.lagna]?.[c.jupH]) < 0 },
+      { label: 'Jupiter debilitated',                             pass: !!c.jupH && dignityModifier('Jupiter', HOUSE_SIGN_BY_LAGNA[c.lagna]?.[c.jupH]) < 0 },
       { label: 'Venus afflicted by Rahu or Saturn in same house', pass: !!c.venH && c.h(c.venH).some(p=>['Rahu','Saturn'].includes(p)) },
     ],
     indication: 'The chart carries indicators for a tendency toward excess in sensory or pleasurable experiences — most commonly overindulgence in food, alcohol, or substances when emotional or psychological stress rises. Rahu influence on the 2nd house (consumption) or the Moon (emotional needs) is the classical marker. This is a constitutional tendency, not a moral judgment.',
@@ -1833,7 +1833,7 @@ const COMPOUND_PATTERNS = [
     conditions: (c) => [
       { label: 'H2 lord in kendra or trikona',  pass: !!c.ph(c.lord(2)) && (c.kend.includes(c.ph(c.lord(2)))||c.trik.includes(c.ph(c.lord(2)))) },
       { label: 'H11 lord in kendra or trikona', pass: !!c.ph(c.lord(11)) && (c.kend.includes(c.ph(c.lord(11)))||c.trik.includes(c.ph(c.lord(11)))) },
-      { label: 'Jupiter strong',                pass: !!c.jupH && !c.comb.has('Jupiter') && A.dignityModifier('Jupiter', A.HOUSE_SIGN_BY_LAGNA[c.lagna]?.[c.jupH] || '') >= 0 },
+      { label: 'Jupiter strong',                pass: !!c.jupH && !c.comb.has('Jupiter') && dignityModifier('Jupiter', HOUSE_SIGN_BY_LAGNA[c.lagna]?.[c.jupH] || '') >= 0 },
       { label: 'H2 not afflicted without compensation', pass: !c.h(2).some(p=>['Saturn','Mars','Rahu'].includes(p)) || c.h(2).includes('Jupiter') },
     ],
     indication: 'The wealth axis is structurally supported. Both the accumulation house (H2) and the gains house (H11) carry their lords in positions enabling financial growth. Wealth builds through consistent effort rather than windfall.',
@@ -2973,8 +2973,15 @@ function buildCompoundStates(d1P, d1LagnaSign, d9Houses, d9LagnaSign){
       const s=sof(p); if(!s || DEBILITATION[p]!==s) continue;
       const conds=[];
       const disp=V_LORD[s]; const dispH=hof(disp);
-      if(dispH && (CS_KENDRA.includes(dispH) || kendraFrom(moonH,dispH)))
-        conds.push("its dispositor "+disp+" sits in an angle (kendra) from the Ascendant or the Moon");
+      // Classical NBR via the dispositor (sign-lord of the debilitation sign), counted ONCE whether it
+      // qualifies by PLACEMENT (in a kendra from the Lagna or the Moon) or by ASPECT (it aspects the
+      // debilitated planet). The aspect route is the 4th classical condition; folding it into the same
+      // condition rather than a separate one adds only genuinely-new cases (dispositor aspects but is
+      // not in a kendra) and preserves the deliberately-tuned "two conditions = full" calibration.
+      const dispInKendra = !!dispH && (CS_KENDRA.includes(dispH) || kendraFrom(moonH,dispH));
+      const dispAspects  = !!dispH && aspectsHouse(disp, dispH, hof(p));
+      if(dispInKendra || dispAspects)
+        conds.push("its dispositor "+disp+(dispInKendra ? " sits in an angle (kendra) from the Ascendant or the Moon" : " aspects it"));
       const exaltLord=Object.keys(EXALTATION).find(pl=>EXALTATION[pl]===s);
       const exH=exaltLord && hof(exaltLord);
       if(exH && (CS_KENDRA.includes(exH) || kendraFrom(moonH,exH)))
@@ -3136,9 +3143,15 @@ function buildCompoundStates(d1P, d1LagnaSign, d9Houses, d9LagnaSign){
         const pl=lonOf(p); if(pl==null) continue;
         let d=Math.abs(pl-sunLon); if(d>180) d=360-d;
         let orb=COMBUST_ORB[p]; if((p==="Mercury"||p==="Venus")&&d1P[p]&&d1P[p].retro) orb=(p==="Mercury"?12:8);
-        if(d<=orb && d>0.5) combustion.push({ planet:p, orb:+d.toFixed(1),
-          reading:p+" is close to the Sun (combust) — its significations tend to be absorbed into ego and identity, and work best expressed with quiet confidence rather than for show.",
-          why:p+" within "+d.toFixed(1)+"° of the Sun (combust; orb "+orb+"°)." }); }
+        if(d<=orb && d>0.5){
+          // cross-sign combustion: within orb but in a different (necessarily adjacent) sign from the
+          // Sun — classically a milder burning than a same-sign combustion. Flagged per master fix #3.
+          const crossSign = !!(d1P[p] && d1P.Sun && d1P[p].sign !== d1P.Sun.sign);
+          combustion.push({ planet:p, orb:+d.toFixed(1), crossSign,
+            reading:p+" is close to the Sun (combust"+(crossSign?", cross-sign":"")+") — its significations tend to be absorbed into ego and identity, and work best expressed with quiet confidence rather than for show.",
+            why:p+" combust (orb "+d.toFixed(1)+"°"+(crossSign?", cross-sign":"")+") — within "+orb+"° of the Sun." });
+        }
+      }
       }
     }catch(_){}
 
@@ -6817,7 +6830,10 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
   // D9 placements WITH their signs, so the writer never infers a sign from the lagna
   // (root of V5 Error A: a D9 conjunction mislabelled with the lagna sign).
   const d9Placements={};
-  try{ const li=V_SIGNS.indexOf(d9LagnaSign); if(li>=0){ for(const[h,arr] of Object.entries(d9Houses||{})){ const hn=+h; if(!hn) continue; const sign=V_SIGNS[(li+hn-1)%12]; (arr||[]).forEach(p=>{ if(p) d9Placements[p]={house:hn, sign}; }); } } }catch(_){}
+  // Each D9 placement carries its OWN navamsha dignity (vDig on the D9 sign) — so the comparison
+  // table can show D9 strength from the D9 chart itself, never borrowing the D1 dignity label
+  // (master shared fix #1: divisional-table dignity isolation).
+  try{ const li=V_SIGNS.indexOf(d9LagnaSign); if(li>=0){ for(const[h,arr] of Object.entries(d9Houses||{})){ const hn=+h; if(!hn) continue; const sign=V_SIGNS[(li+hn-1)%12]; (arr||[]).forEach(p=>{ if(p) d9Placements[p]={house:hn, sign, dignity:vDig(p,sign)}; }); } } }catch(_){}
   return {
     domainKey, title:cfg.title, focus:cfg.focus, house:cfg.house, houseName:ordinalD(cfg.house),
     karaka:cfg.karaka, karakaPlanet, divisional:cfg.varga, vargaLabel:cfg.vargaLabel,
