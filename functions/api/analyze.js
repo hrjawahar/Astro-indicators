@@ -2539,9 +2539,14 @@ const DOMAIN_REPORT_CONFIG = {
   marriage: { title:"Marriage Blueprint",  focus:"marriage, partnership, and timing",  house:7,  karaka:"Darakaraka",    varga:"D9",  vargaLabel:"D9 (Navamsha)" },
   wealth:   { title:"Wealth, Assets & Financial Flow Blueprint", focus:"wealth, assets, and financial flow", house:2, karaka:"Amatyakaraka", varga:null, vargaLabel:"D2 (Hora) + D4 (Chaturthamsha) + D9" },
   fortune:  { title:"Father, Fortune & Life Purpose Blueprint", focus:"fortune, father, and life purpose", house:9, karaka:"Pitrukaraka", varga:"D12", vargaLabel:"D12 (Dwadashamsha) + D9 (Navamsha)" },
-  foreign:  { title:"Foreign Settlement & Global Life Blueprint", focus:"foreign settlement and global life", house:12, karaka:"Videsha karaka", varga:"D4", vargaLabel:"D4 (Chaturthamsha) + D9 + D10 + D12" }
+  foreign:  { title:"Foreign Settlement & Global Life Blueprint", focus:"foreign settlement and global life", house:12, karaka:"Videsha karaka", varga:"D4", vargaLabel:"D4 (Chaturthamsha) + D9 + D10 + D12" },
+  // OWNER-ONLY, never shipped to a public browser (skipped in the public facts loop and built only
+  // under owner authentication). Preventive-care & vigilance — reframed, never mortality.
+  exempted: { title:"Exempted", focus:"preventive care & vigilance (owner-only)", house:8, karaka:"Gnathikaraka", varga:null, vargaLabel:"D1 (1st & 8th) + D3 + D9", ownerOnly:true }
 };
 function ordinalD(n){var s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);}
+// Constant-time string compare for the owner-report key (no early-exit on length/char mismatch).
+function _ctEqual(a,b){ if(typeof a!=="string"||typeof b!=="string") return false; if(a.length!==b.length) return false; let d=0; for(let i=0;i<a.length;i++) d|=a.charCodeAt(i)^b.charCodeAt(i); return d===0; }
 // Graha drishti — does a planet in `fromHouse` cast an aspect on `targetHouse`?
 // All planets aspect the 7th; Mars also 4th & 8th, Jupiter 5th & 9th, Saturn 3rd & 10th,
 // Rahu/Ketu 5th & 9th (common usage). `diff` is the inclusive house count (1 = same house).
@@ -5189,6 +5194,87 @@ function buildForeignDepth(d1P, d1LagnaSign, d1Degrees, ascLon, d9Houses, d9Lagn
       relocationDrivers, returnDrivers, purpose, twelfthLord:l12, foreignKaraka:"Rahu" };
   }catch(_){ return null; }
 }
+// ── EXEMPTED: owner-only preventive-care & vigilance (SOP D11). The classical Maraka / longevity /
+// Arishta logic is NEVER surfaced in the public Health domain; here it is reframed STRICTLY as
+// preventive-care TIMING for the professional's confidential use — routine health screenings, extra
+// caution and a second opinion around any elective surgery or long-distance travel, and keeping
+// caregiver / insurance / support logistics current. ABSOLUTE GUARDRAIL: this module NEVER predicts,
+// dates or implies mortality, lifespan, a death window, or any life-threatening event, in any field
+// or any edition. Owner-only; never shipped to a public browser; no download. Tier-2 sensitive
+// points (22nd Drekkana / 64th Navamsha), AD→PD vigilance windows, and the Jupiter Arishta-Bhanga
+// cushion are all consumed as preventive-screening foci, never as risk verdicts.
+function buildExemptedVigilance(d1P, d1LagnaSign, d9Houses, d9LagnaSign, d1Degrees, ascLon, dashas, birthDate, compound){
+  try{
+    const li=V_SIGNS.indexOf(d1LagnaSign); if(li<0) return null;
+    const hof=(p)=>d1P[p]&&d1P[p].house;
+    const dig=(p)=>d1P[p]&&d1P[p].dignity;
+    const sgn=(p)=>d1P[p]&&d1P[p].sign;
+    const L=(h)=>houseLord(d1LagnaSign,h);
+    const MAL=["Saturn","Mars","Rahu","Ketu","Sun"];
+    const l8=L(8);
+    const badhakesh=(compound&&compound.badhaka&&compound.badhaka.planet)||null;
+
+    // Tier-2 sensitive points (preventive-screening foci) — framed as body zones to watch, never a verdict.
+    let kharesh22=null, navamsha64=null;
+    try{ const d3=buildVargaChart("D3", d1Degrees, ascLon);
+      if(d3&&d3.lagnaSign){ const d3EighthSign=V_SIGNS[(V_SIGNS.indexOf(d3.lagnaSign)+7)%12]; const kl=V_LORD[d3EighthSign];
+        if(kl) kharesh22={ lord:kl, d3EighthSign, zone:(_SIGN_BODY[sgn(kl)]||_SIGN_BODY[d3EighthSign]||null) }; } }catch(_){}
+    try{ const d9li=V_SIGNS.indexOf(d9LagnaSign);
+      if(d9li>=0&&d9Houses){ let moonH=null; for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes("Moon")){moonH=h;break;} }
+        if(moonH){ const n64h=((moonH+4-1-1)%12)+1; const n64Sign=V_SIGNS[(d9li+n64h-1)%12]; navamsha64={ sign:n64Sign, lord:V_LORD[n64Sign] }; } } }catch(_){}
+
+    // Arishta Bhanga cushion: a strong (own/exalted) Jupiter aspecting the 1st or 8th softens every
+    // window by -2.5 (classical protection) — keeps the tone calm and preventive.
+    const jH=hof("Jupiter"), jDig=dig("Jupiter");
+    const jupStrong=(jDig==="Own sign"||jDig==="Exalted");
+    const arishtaBhanga = (jupStrong && jH && (aspectsHouse("Jupiter",jH,1)||aspectsHouse("Jupiter",jH,8)))
+      ? { present:true, cushion:2.5, note:"a strong Jupiter (own/exalted) aspects the 1st/8th — a classical Arishta Bhanga cushion that eases these windows" }
+      : { present:false, cushion:0 };
+
+    const malOn1or8=(p)=> MAL.includes(p) && hof(p) && (hof(p)===1||hof(p)===8 || aspectsHouse(p,hof(p),1)||aspectsHouse(p,hof(p),8));
+    const weakD1=(p)=> dig(p)==="Debilitated" || (hof(p)&&[6,8,12].includes(hof(p)));
+    const scoreLord=(p)=>{ if(!p) return 0; let s=0;
+      if(p===l8) s+=2.5; if(p===badhakesh) s+=2;
+      if((kharesh22&&p===kharesh22.lord)||(navamsha64&&p===navamsha64.lord)) s+=2;
+      if(malOn1or8(p)) s+=2; if(weakD1(p)) s+=1.5; return s; };
+
+    // Vimshottari years for proportional Pratyantardasha (PD) subdivision within a high-score AD.
+    const VY={Ketu:7,Venus:20,Sun:6,Moon:10,Mars:7,Rahu:18,Jupiter:16,Saturn:19,Mercury:17};
+    const ORD=["Ketu","Venus","Sun","Moon","Mars","Rahu","Jupiter","Saturn","Mercury"];
+    const subdiv=(startMs,endMs,fromLord)=>{ const out=[]; const span=endMs-startMs; if(!(span>0)) return out;
+      let i=ORD.indexOf(fromLord); if(i<0) return out; let a=startMs;
+      for(let k=0;k<9;k++){ const l=ORD[(i+k)%9]; const dur=span*(VY[l]/120); out.push({lord:l,start:a,end:a+dur}); a+=dur; } return out; };
+    const ym=(ms)=> new Date(ms).toISOString().slice(0,7);
+
+    const windows=[];
+    if(Array.isArray(dashas)){
+      for(const md of dashas){ if(!Array.isArray(md.antarDasas)) continue;
+        for(const ad of md.antarDasas){
+          let s = scoreLord(md.lord)*0.4 + scoreLord(ad.lord);   // AD dominant, MD a backdrop
+          s -= arishtaBhanga.cushion;
+          if(s < 3.5) continue;                                  // surface only genuine preventive-care foci
+          const tier = s >= 6.5 ? "heightened" : "routine";
+          let pd=null;
+          if(tier==="heightened"){
+            const ps=new Date(ad.startDate).getTime(), pe=new Date(ad.endDate).getTime();
+            const subs=subdiv(ps,pe,ad.lord).map(x=>({...x, sc:scoreLord(x.lord)-arishtaBhanga.cushion}))
+              .filter(x=>x.sc>=2.5).sort((a,b)=>b.sc-a.sc);
+            if(subs.length){ const t=subs[0]; pd={ window:ym(t.start)+" to "+ym(t.end), lord:t.lord }; }
+          }
+          windows.push({ window:String(ad.startDate).slice(0,7)+" to "+String(ad.endDate).slice(0,7),
+            lords:md.lord+"–"+ad.lord+(pd?(" (finer PD focus: "+pd.lord+", "+pd.window+")"):""),
+            score:+s.toFixed(1), tier,
+            note:"a preventive-care & vigilance window — a sensible stretch for routine health screenings and check-ups, extra care and a second opinion around any elective surgery or long-distance travel, and keeping caregiver, insurance and support arrangements current; a prompt for proactive care and preparedness, never a prediction of harm" });
+        }
+      }
+    }
+    windows.sort((a,b)=>b.score-a.score);
+
+    return { ownerOnly:true, sensitivePoints:{ kharesh22, navamsha64 }, arishtaBhanga,
+      vigilanceWindows: windows.slice(0,6),
+      framing:"OWNER-ONLY preventive-care & vigilance. Every window here is purely a prompt for proactive health screenings, conservative choices around elective surgery and long-distance travel, and caregiver / insurance logistics set up in advance — care and preparedness only, never a forecast of harm." };
+  }catch(_){ return null; }
+}
 // Does the chart lean toward business/enterprise, and if so solo (proprietorship) or
 // partnership? Grounded in the enterprise houses — 3rd (self-effort/initiative), 7th
 // (business dealings & partnership), 11th (gains), plus Mercury (commerce karaka) and
@@ -6208,6 +6294,16 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
   const cfg=DOMAIN_REPORT_CONFIG[domainKey]; if(!cfg) return null;
   const d1P=d1PlacementsFromDegrees(d1Degrees, d1LagnaSign, retroMap);
   if(!d1P) return null;
+  // ── EXEMPTED (owner-only): a focused, self-contained facts object — preventive-care & vigilance
+  //    only. Returns early, before the public-domain scaffolding (which does not apply here).
+  if(domainKey==="exempted"){
+    const compoundX = buildCompoundStates(d1P, d1LagnaSign, d9Houses, d9LagnaSign);
+    let exemptedVigilance=null;
+    try{ exemptedVigilance = buildExemptedVigilance(d1P, d1LagnaSign, d9Houses, d9LagnaSign, d1Degrees, ascLon, dashas, birthDate, compoundX); }catch(_){ exemptedVigilance=null; }
+    return { domain:"exempted", title:cfg.title, focus:cfg.focus, ownerOnly:true,
+      d1:{ lagnaSign:d1LagnaSign, placements:d1P }, d9:{ lagnaSign:d9LagnaSign, houses:d9Houses },
+      flags:{ exemptedVigilance } };
+  }
   // Layers 1–2: compound states + multi-angle house-states, computed once and consumed by
   // the domain builders below. General-law substrate (see ENGINE_DEPTH_DESIGN.md).
   const compound = buildCompoundStates(d1P, d1LagnaSign, d9Houses, d9LagnaSign);
@@ -7460,8 +7556,22 @@ export async function onRequestPost(context) {
         if (li >= 0) ascLon = li * 30 + 15; // last-resort fallback
       }
       for (const key of Object.keys(DOMAIN_REPORT_CONFIG)) {
+        if (DOMAIN_REPORT_CONFIG[key].ownerOnly) continue;   // never ship owner-only facts to a public browser
         domainFacts[key] = buildDomainFacts(key, d1Degrees, d1.lagnaSign, d9.houses, d9.lagnaSign, charaKarakas, dashas, birthDate, ascLon, (body?.d1?.retro||null), gender, maritalStatus, gulika);
       }
+      // OWNER-ONLY domains (e.g. Exempted) are built ONLY when the request carries the dedicated owner
+      // key — so their sensitive facts are never present in a public self-service payload.
+      try {
+        const ownerKey = context.env && context.env.OWNER_REPORT_KEY;
+        const presented = context.request.headers.get("X-Owner-Key");
+        const ownerOK = !!ownerKey && ownerKey.length >= 16 && _ctEqual(presented, ownerKey);
+        if (ownerOK) {
+          for (const key of Object.keys(DOMAIN_REPORT_CONFIG)) {
+            if (!DOMAIN_REPORT_CONFIG[key].ownerOnly) continue;
+            domainFacts[key] = buildDomainFacts(key, d1Degrees, d1.lagnaSign, d9.houses, d9.lagnaSign, charaKarakas, dashas, birthDate, ascLon, (body?.d1?.retro||null), gender, maritalStatus, gulika);
+          }
+        }
+      } catch (_) {}
     }
 
     return Response.json({

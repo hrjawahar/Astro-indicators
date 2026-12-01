@@ -690,9 +690,14 @@ async function generate() {
       gulika:    chartData.gulika          || null,
     };
 
+    // Owner edition: when the owner key is present in THIS browser, send it so the facts endpoint
+    // also builds the owner-only domains (Exempted). A public browser never sends it, so those
+    // sensitive facts are never computed into or shipped in the public payload.
+    const _anHeaders = { "Content-Type": "application/json" };
+    try { const ok = (localStorage.getItem("ai_owner_key")||"").trim(); if (ok) _anHeaders["X-Owner-Key"] = ok; } catch (e) {}
     const analysisRes = await _fetchRetry("/api/analyze", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: _anHeaders,
       body: JSON.stringify(analysisPayload)
     });
 

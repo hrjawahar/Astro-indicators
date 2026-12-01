@@ -391,7 +391,9 @@
   const DOMAIN_KEYS = ["self","career","siblings","mother","children","health","marriage","wealth","fortune","foreign"];
   const DOMAIN_LABELS = {
     self:"Self & Character", career:"Career", siblings:"Siblings & Courage",
-    mother:"Mother & Home", children:"Children & Progeny", health:"Health, Vitality & Well-Being", marriage:"Marriage", wealth:"Wealth, Assets & Financial Flow", fortune:"Father, Fortune & Life Purpose", foreign:"Foreign Settlement & Global Life"
+    mother:"Mother & Home", children:"Children & Progeny", health:"Health, Vitality & Well-Being", marriage:"Marriage", wealth:"Wealth, Assets & Financial Flow", fortune:"Father, Fortune & Life Purpose", foreign:"Foreign Settlement & Global Life",
+    // Owner-only display label; deliberately NOT in DOMAIN_KEYS, so it never appears in the public catalog.
+    exempted:"Exempted"
   };
   const DOMAIN_ITEM = (k) => "domain_" + k;   // paid_reports item string per domain
 
@@ -499,6 +501,25 @@
         </div>
         <button class="pp-pay" data-domain-buy="${k}" style="flex:0 0 auto">\u20B9${P(DOMAIN_ITEM(k),750)}</button>
       </div>`).join("") + transitCard;
+    // OWNER-ONLY: the Exempted preventive-care & vigilance module. Rendered ONLY when the owner key is
+    // present in THIS browser; never part of DOMAIN_KEYS, so a public visitor never sees or buys it.
+    let _ownerHere=false; try{ _ownerHere = !!(localStorage.getItem("ai_owner_key")||"").trim(); }catch(e){}
+    if (_ownerHere) {
+      const exCard = document.createElement("div");
+      exCard.className = "icc-pick";
+      exCard.setAttribute("data-domain","exempted");
+      exCard.style.cssText = "border:1.5px dashed #9b7fb0;background:rgba(155,127,176,.07)";
+      exCard.innerHTML = `
+        <div class="icc-num" style="color:#9b7fb0">⛨</div>
+        <div style="flex:1">
+          <div class="icc-q">Exempted <span style="background:#9b7fb0;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:middle;letter-spacing:.03em">OWNER ONLY</span></div>
+          <span class="icc-hint">Confidential preventive-care &amp; vigilance for consultation — screening foci and preventive-care windows. View-only, no download. Hidden from the public report.</span>
+        </div>
+        <button class="pp-pay ghost" id="exemptedOpenBtn" style="flex:0 0 auto">Open</button>`;
+      wrap.appendChild(exCard);
+      const exBtn = exCard.querySelector("#exemptedOpenBtn");
+      if (exBtn) exBtn.onclick = () => openDomainReport("exempted");
+    }
     wireDiscountWidget(wrap);
     wrap.querySelectorAll("[data-domain-buy]").forEach(btn => {
       const k = btn.getAttribute("data-domain-buy");
@@ -1000,14 +1021,17 @@
     try {
       const cid = window.AI_chartId();
       const item = DOMAIN_ITEM(domainKey);
-      const cached = await srv({ action:"fetch", chartId: cid, item, lang:"en" });
+      // EXEMPTED is owner-only and view-only: never read from or written to the server cache — it is
+      // always regenerated fresh in the owner's session and never persisted (the requested safety net).
+      const _noCache = (domainKey === "exempted");
+      const cached = _noCache ? null : await srv({ action:"fetch", chartId: cid, item, lang:"en" });
       let sections = cached && cached.sections;
       let freshlyGenerated = false;
       if (!sections) {
         const facts = (window.currentData && window.currentData.analysis
                       && window.currentData.analysis.domainFacts
                       && window.currentData.analysis.domainFacts[domainKey]) || null;
-        if (!facts) throw new Error("Chart facts unavailable — please regenerate your chart.");
+        if (!facts) throw new Error(_noCache ? "Owner-only module unavailable — regenerate the chart with the owner key set in this browser." : "Chart facts unavailable — please regenerate your chart.");
         const data = await fetchStreamedReport("/api/domain-report", { domainKey, facts });
         if (!data.success) throw new Error(data.error || "Report writer unavailable.");
         freshlyGenerated = true;
@@ -1017,7 +1041,7 @@
         // sanity: every section must have a heading and some body
         sections = sections.filter(s => s && (s.heading || s.body));
         if (!sections.length) throw new Error("The report came back without readable content. Please try again.");
-        srv({ action:"store", chartId: cid, item, lang:"en", sections,
+        if (!_noCache) srv({ action:"store", chartId: cid, item, lang:"en", sections,
               paymentId: (window.AI_lastPayment && window.AI_lastPayment[item]) || null });
       }
       if (!Array.isArray(sections) || !sections.length) {
@@ -1070,6 +1094,8 @@
         ? "This fortune blueprint reads luck, life-purpose and the paternal bond as symbolic tendencies for self-reflection only. It makes NO prediction about anyone's health, lifespan, or wellbeing; any note about a parent is a gentle prompt for care and connection, never a forecast."
         : (domainKey==="foreign")
         ? "This foreign-settlement blueprint describes relocation tendencies and timing windows for self-reflection only. It is NOT immigration, legal, or tax advice and makes NO promise that any visa, PR, or citizenship application will succeed. Always consult a licensed immigration professional before any filing or move."
+        : (domainKey==="exempted")
+        ? "This owner-only module offers preventive-care and vigilance guidance for the practitioner's confidential consultation. It is NOT medical advice, diagnosis, prognosis, or any statement about life expectancy. Every window is only a prompt for proactive health screenings and preparedness; any real symptom deserves a qualified doctor."
         : "This blueprint offers interpretive guidance for reflection, in the spirit of the classical texts — not a prediction of fixed outcomes.",
       closeFoot: "You are encouraged to sit with this reading against your own lived experience — that is the truest test of any blueprint.",
       lblClientId: "Your Client ID",
@@ -1542,16 +1568,20 @@
         <div class="dots" id="fbDots"></div>
         <button class="fb-nav" id="fbNext">›</button></div>
       <div class="hint">Swipe, use ← → keys, or tap the dots</div>
-      <div class="fb-dlbar">${langSelectHTML()}<button id="fbFull" class="pp-pay ghost">⛶ Full screen</button>
-        ${downloadDropdownHTML(true)}</div>`;
+      <div class="fb-dlbar">${domainKey==="exempted" ? "" : langSelectHTML()}<button id="fbFull" class="pp-pay ghost">⛶ Full screen</button>
+        ${domainKey==="exempted" ? '<span style="opacity:.65;font-size:.85em;margin-left:10px">Owner-only · view-only (no download)</span>' : downloadDropdownHTML(true)}</div>`;
     bindBook();
     bookRender();
     const enSecs = (_domCtx && _domCtx.cache && _domCtx.cache.EN) || sections;
-    wireDownloadDropdown(
-      ()=>exportDomainPDF(domainKey, enSecs),   // PDF stays English (jsPDF can't render Indic script)
-      ()=>exportWordDoc("AstroIndicators_"+domainKey+(_reportLang!=="EN"?"_"+_reportLang:"")+"_"+((clientCode()||"report").replace(/[^a-z0-9]/gi,"_")), SC("title",(DOMAIN_LABELS[domainKey]||"Domain")+" Blueprint"), SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")), sections, domainChartTableHtml(domainKey))
-    );
-    wireLangSelect(host, domainKey);
+    // EXEMPTED is a strictly owner-only, view-only module: no PDF/Word download and no translate path
+    // (translate rides the Word export) — the deliberate safety net the owner asked for.
+    if (domainKey !== "exempted") {
+      wireDownloadDropdown(
+        ()=>exportDomainPDF(domainKey, enSecs),   // PDF stays English (jsPDF can't render Indic script)
+        ()=>exportWordDoc("AstroIndicators_"+domainKey+(_reportLang!=="EN"?"_"+_reportLang:"")+"_"+((clientCode()||"report").replace(/[^a-z0-9]/gi,"_")), SC("title",(DOMAIN_LABELS[domainKey]||"Domain")+" Blueprint"), SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")), sections, domainChartTableHtml(domainKey))
+      );
+      wireLangSelect(host, domainKey);
+    }
     // Localise the per-page re-reading reminder (CSS ::after on .pg) for the active language.
     try { host.style.setProperty("--reread", '"↻ ' + String(SC("reRead","Re-reading reveals its deeper meaning.")).replace(/["\\]/g,"'") + '"'); } catch(_){}
     const fsBtn = $("fbFull");
