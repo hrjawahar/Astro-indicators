@@ -84,6 +84,11 @@ const ENABLE_FOREIGN_DEPTH = true;
 // the D1→D9 self-maturation shift, Paka Lagna, Karakamsha, Chandra Lagna and the nodal/dominant axis.
 // Off -> flags.selfContext null (general Lagna/Sun/Moon identity reading). Additive; no scoring change.
 const ENABLE_SELF_DEPTH = true;
+// Career & Ambition SOP context (Domain Patch 2): the AK–AmK alignment angle, the D1→D9 dignity /
+// Vargottama shift for career planets, the Karakamsha, and the D10 cross-link extras (where the D10
+// Lagna falls in D1, Sun & Saturn in D10, boundary-sensitivity). Off -> flags.careerSopContext null
+// (the existing careerCompass reading still stands). Additive; no scoring change.
+const ENABLE_CAREER_DEPTH = true;
 const NAISARGIKA_KARAKA = { children:"Jupiter", siblings:"Mars", mother:"Moon", marriage:"Venus", wealth:"Jupiter", fortune:"Sun", foreign:"Rahu" };
 const NAISARGIKA_ROLE   = { children:"Putrakaraka", siblings:"Bhratrukaraka", mother:"Matrukaraka", marriage:"Kalatrakaraka", wealth:"Dhanakaraka", fortune:"Pitrukaraka", foreign:"Videsha karaka" };
 // The single list of OWNER-ONLY flags the public (paid-user) packet must never carry. The gate in
@@ -433,8 +438,15 @@ function detectYogas(chart) {
       const klH = ph(kl), tlH = ph(tl);
       if (!klH || !tlH) continue;
       if (klH === tlH) {
-        yogas.push({ name:"Raja Yoga", type:"BOOST", domains:["Career & Ambition","Wealth & Family","Identity & Personality"],
-          reason:`Raja Yoga: ${kl} (kendra lord) and ${tl} (trikona lord) conjunct — powerful career and wealth elevation.` });
+        // Name the 9th-lord + 10th-lord conjunction specifically: the Dharma-Karmadhipati Raja Yoga,
+        // the strongest career-elevation yoga (values and worldly action fused). Other kendra-trikona
+        // conjunctions stay the generic Raja Yoga.
+        const l9 = signLord[houseSign(lagna, 9)];
+        const l10 = signLord[houseSign(lagna, 10)];
+        const isDK = (kl === l10 && tl === l9) || (kl === l9 && tl === l10);
+        const yogaName = isDK ? "Dharma-Karmadhipati Raja Yoga" : "Raja Yoga";
+        yogas.push({ name:yogaName, type:"BOOST", domains:["Career & Ambition","Wealth & Family","Identity & Personality"],
+          reason:`${yogaName}: ${kl} (kendra lord) and ${tl} (trikona lord) conjunct — powerful career and wealth elevation.` });
         break outer;
       }
     }
@@ -2132,7 +2144,7 @@ function classifyChartPattern(d1, d9, yogasD1, yogasD9) {
     }
   });
   // Also detect Raja from yogas
-  const rajaYogas = [...yogasD1,...yogasD9].filter(y=>y.name==='Raja Yoga'||y.name.includes('Mahapurusha'));
+  const rajaYogas = [...yogasD1,...yogasD9].filter(y=>y.name==='Raja Yoga'||y.name==='Dharma-Karmadhipati Raja Yoga'||y.name.includes('Mahapurusha'));
   if (rajaYogas.length >= 2 && !detectedPatterns.find(p=>p.name==='Raja')) {
     detectedPatterns.push({ name:'Raja', strength:'moderate', note:`${rajaYogas.length} Raja/Mahapurusha yogas detected` });
   }
@@ -6000,6 +6012,54 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
       if(!flags.shift && ms && [1,5,9].includes(ms.d1House) && [1,4,7,10].includes(ms.d9House)) flags.shift = ms.note;
     }catch(_){ flags.selfContext=null; }
   }
+  if(domainKey==="career" && ENABLE_CAREER_DEPTH){
+    // Career & Ambition SOP context (Domain Patch 2) — consumes shared helpers (buildKarakamsha,
+    // vDig, the D10 vargaChart) rather than rebuilding them. careerCompass already carries the D10
+    // lagna-lord / 10th-lord / workMode; this adds the SOP cross-links it did not.
+    try{
+      const akP=(charaKarakas&&charaKarakas.karakas)?(charaKarakas.karakas.find(k=>k.role==="Atmakaraka")||{}).planet:null;
+      const amkP=(charaKarakas&&charaKarakas.karakas)?(charaKarakas.karakas.find(k=>k.role==="Amatyakaraka")||{}).planet:null;
+      const d9li=V_SIGNS.indexOf(d9LagnaSign);
+      const d9HouseOf=(p)=>{ if(!d9Houses)return null; for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes(p))return h; } return null; };
+      // 1.1 — AK ↔ AmK alignment angle in D1 (soul purpose vs career mind).
+      let akAmkRelation=null;
+      if(akP&&amkP&&d1P[akP]&&d1P[amkP]){
+        const diff=((d1P[amkP].house-d1P[akP].house+12)%12)+1;
+        const harmonic=[1,4,5,7,9,10].includes(diff), friction=[6,8,2,12].includes(diff);
+        akAmkRelation={ ak:akP, amk:amkP, angle:diff, status:harmonic?"aligned":friction?"friction-until-aligned":"neutral",
+          note: harmonic ? akP+" (Atmakaraka) and "+amkP+" (Amatyakaraka) stand in a harmonic "+ordinalD(diff)+"-house relationship — soul purpose and the working mind naturally pull the same way"
+            : friction ? akP+" (Atmakaraka) and "+amkP+" (Amatyakaraka) stand in a "+ordinalD(diff)+"-house angle (a 6-8 or 2-12 relationship) — a recurring inner friction until the work is aligned with personal values"
+            : akP+" (Atmakaraka) and "+amkP+" (Amatyakaraka) stand in a "+ordinalD(diff)+"-house relationship" };
+      }
+      // 2.1 — D1→D9 dignity shift + Vargottama for the career-relevant planets.
+      const d1ToD9Shifts=[];
+      const careerPlanets=[...new Set([hLord, amkP, "Sun","Saturn","Mercury", ...occupants.map(o=>o.planet)].filter(Boolean))];
+      for(const p of careerPlanets){
+        if(!d1P[p]) continue; const d9H=d9HouseOf(p); if(!d9H||d9li<0) continue;
+        const d9Sign=V_SIGNS[(d9li+d9H-1)%12], d9Dig=vDig(p,d9Sign), isVarg=d1P[p].sign===d9Sign;
+        if(isVarg || d1P[p].dignity!==d9Dig){
+          const d1d=d1P[p].dignity;
+          d1ToD9Shifts.push({ planet:p, d1Sign:d1P[p].sign, d1Dignity:d1d, d9Sign, d9House:d9H, d9Dignity:d9Dig, isVargottama:isVarg,
+            note: isVarg ? p+" is Vargottama (the same sign, "+d1P[p].sign+", in both the birth chart and the navamsha) — a reinforced, dependable strength"
+              : (d1d==="Debilitated"&&(d9Dig==="Exalted"||d9Dig==="Own sign")) ? p+" rises from debilitated in the birth chart to "+d9Dig.toLowerCase()+" in the navamsha — a late-blooming reversal: early struggle maturing into real competence"
+              : ((d1d==="Exalted"||d1d==="Own sign")&&d9Dig==="Debilitated") ? p+" is strong in the birth chart but humbled in the navamsha — an early ease that has to be re-earned with maturity"
+              : p+" shifts from "+(d1d||"Neutral")+" in the birth chart to "+(d9Dig||"Neutral")+" in the navamsha" });
+        }
+      }
+      // 3.1/3.2 — D10 cross-link extras (lagna-in-D1, Sun & Saturn in D10, boundary sensitivity).
+      let d10Analysis=null;
+      if(vargaChart&&vargaChart.lagnaSign){
+        const d10li=V_SIGNS.indexOf(vargaChart.lagnaSign), d1li=V_SIGNS.indexOf(d1LagnaSign);
+        const d10LagInD1House=(d10li>=0&&d1li>=0)?(((d10li-d1li+12)%12)+1):null;
+        const lagDeg=(ascLon!=null)?(((ascLon%30)+30)%30):null;
+        const d10BoundarySensitive = lagDeg!=null && ((lagDeg%3)<0.25 || (lagDeg%3)>2.75);
+        d10Analysis={ d10Lagna:vargaChart.lagnaSign, d10LagInD1House, d10BoundarySensitive,
+          d10Sun:(vargaChart.placements&&vargaChart.placements.Sun)||null,
+          d10Saturn:(vargaChart.placements&&vargaChart.placements.Saturn)||null };
+      }
+      flags.careerSopContext={ akAmkRelation, d1ToD9Shifts, karakamsha:buildKarakamsha(charaKarakas, d9Houses, d9LagnaSign), d10Analysis };
+    }catch(_){ flags.careerSopContext=null; }
+  }
   if(domainKey==="marriage"){
     const sevOcc=occupants.map(o=>o.planet);
     const ketuIn7=sevOcc.includes("Ketu"), rahuIn7=sevOcc.includes("Rahu");
@@ -6514,7 +6574,14 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
             // include the exact end month so the report can say "wrapping up around <Mon YYYY>"
             // and the reader never wonders whether the boundary year is Now or Ahead.
             let until=""; try{ until = new Date(ad.endDate).toLocaleString("en-US",{month:"long",year:"numeric"}); }catch(_){}
-            currentAD={md:md.lord,ad:ad.lord,years:ayrs,until};
+            // SOP Step 4.1: a 6-8 (Shadashtaka) or 2-12 (Dwirdwadasha) house distance between the
+            // running MD and AD lords marks a pause / pivot / restructure window — surfaced generically
+            // (it applies in every domain's timing, not only career).
+            let mdAdAngle=null;
+            try{ if(d1P[md.lord]&&d1P[ad.lord]){ const diff=((d1P[ad.lord].house-d1P[md.lord].house+12)%12)+1;
+              if([6,8,2,12].includes(diff)) mdAdAngle={ angle:diff, kind:([6,8].includes(diff)?"6-8 (Shadashtaka)":"2-12 (Dwirdwadasha)"),
+                note:"the running sub-period lord ("+ad.lord+") stands "+ordinalD(diff)+" from the main-period lord ("+md.lord+") — a classical pause / pivot / restructure signature within the current stretch, better met with consolidation than a bold new launch" }; } }catch(_){}
+            currentAD={md:md.lord,ad:ad.lord,years:ayrs,until,mdAdAngle};
           }
           if(aen!=null && aen<now && (!lastCompletedAD || aen>lastCompletedAD._en)){
             lastCompletedAD={ md:md.lord, ad:ad.lord, years:ayrs, ended:yr(ad.endDate), theme:_PLANET_THEME[ad.lord]||null, _en:aen };
