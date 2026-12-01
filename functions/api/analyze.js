@@ -4405,15 +4405,23 @@ function buildHealthDepth(d1P, d1LagnaSign, firstLord, d9Houses, d9LagnaSign, d1
       const zoneOfSign=(s)=> s ? _SIGN_BODY[s] : null;
       const constitutionZone=_SIGN_BODY[signOfHouse(1)];          // the ascendant's own body area
       const eighthLord=L(8);
-      const eighthSign=signOfHouse(8);                            // the 8th house sign
-      const z8=zoneOfSign(sgn(eighthLord)) || zoneOfSign(eighthSign);  // where the 8th lord sits
+      const eighthSign=signOfHouse(8);                            // the natal 8th house sign
+      const z8=zoneOfSign(sgn(eighthLord)) || zoneOfSign(eighthSign);  // natal 8th-lord constitutional zone
       bodyZones={ constitutionZone, eighthLord, eighthSign, watchZone:z8 };
-      // 22nd Drekkana = the 8th lord (Kharesh) — a preventive-checkup zone during its dasha. The
-      // anatomical area follows the sign the 8th lord occupies. Framed as rest/screening, never a
-      // diagnosis.
-      if(eighthLord&&d3&&d3.placements&&d3.placements[eighthLord]){
-        kharesh={ planet:eighthLord, d1Sign:sgn(eighthLord), d3Sign:d3.placements[eighthLord].sign, zone:z8,
-          note:"When the 8th-lord period ("+eighthLord+") runs, treat the "+(z8||"relevant")+" area as a calm preventive-check and rest window — vigilance and screening, never alarm" };
+      // 22nd Drekkana (Kharesh) = the lord of the 8th HOUSE OF THE D3 (Drekkana) chart — NOT the
+      // natal 8th lord. Classically the 22nd drekkana falls in the 8th sign from the D3 lagna, and
+      // its sign-lord is the Kharesh (e.g. Virgo 18.6° -> D3 lagna Capricorn -> 8th = Leo -> Sun,
+      // not the natal 8th lord Mars). Preventive-checkup window during its dasha; anatomical zone
+      // from the sign the Kharesh occupies. Framed as rest/screening, never a diagnosis.
+      if(d3&&d3.lagnaSign){
+        const d3EighthSign=V_SIGNS[(V_SIGNS.indexOf(d3.lagnaSign)+7)%12];
+        const khareshLord=V_LORD[d3EighthSign];
+        if(khareshLord){
+          const kzone=zoneOfSign(sgn(khareshLord))||zoneOfSign(d3EighthSign)||z8;
+          kharesh={ planet:khareshLord, d3EighthSign, d1Sign:sgn(khareshLord),
+            d3Sign:(d3.placements&&d3.placements[khareshLord]&&d3.placements[khareshLord].sign)||null, zone:kzone,
+            note:"When the 22nd-Drekkana lord ("+khareshLord+", the D3 8th-house ruler) period runs, treat the "+(kzone||"relevant")+" area as a calm preventive-check and rest window — vigilance and screening, never alarm" };
+        }
       }
     }catch(_){}
 
