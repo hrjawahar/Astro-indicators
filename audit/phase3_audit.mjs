@@ -19,6 +19,7 @@ const AOFF= mkA(s=>s.replace("const ENABLE_D10_LENS = true;","const ENABLE_D10_L
                    .replace("const ENABLE_SELF_DEPTH = true;","const ENABLE_SELF_DEPTH = false;")
                    .replace("const ENABLE_CAREER_DEPTH = true;","const ENABLE_CAREER_DEPTH = false;")
                    .replace("const ENABLE_SIBLINGS_DEPTH = true;","const ENABLE_SIBLINGS_DEPTH = false;")
+                   .replace("const ENABLE_MOTHER_DEPTH = true;","const ENABLE_MOTHER_DEPTH = false;")
                    .replace("const ENABLE_NAISARGIKA_KARAKA = true;","const ENABLE_NAISARGIKA_KARAKA = false;")
                    .replace("const ENABLE_OWNER_INTIMATE = true;","const ENABLE_OWNER_INTIMATE = false;"), "off");
 const Eon=await import(AON+"?t="+Date.now()); const Eoff=await import(AOFF+"?t="+Date.now());
@@ -53,6 +54,7 @@ let fortuneN=0, fortuneRevBad=0, fortuneDepthN=0, fortunePaternal=0; const fArch
 let selfN=0, selfRevBad=0, selfDepthN=0;
 let careerSopN=0, careerSopRevBad=0;
 let sibN=0, sibRevBad=0, sibDepthN=0, sibForged=0;
+let momN=0, momRevBad=0, momDepthN=0, momWaxing=0;
 let foreignN=0, foreignRevBad=0, foreignDepthN=0, foreignTender=0; const fgTraj={};
 const OWNER_ONLY=["ownerSensitive","intimacyProfile","affairTiming"];
 // Owner-payload-only phrases (archetype, reading, D7 factor strings). These appear ONLY in the
@@ -153,6 +155,12 @@ for(let i=0;i<360;i++){
     if(sb.flags.siblingsDepth){ sibDepthN++; if(sb.flags.siblingsDepth.effortMode&&sb.flags.siblingsDepth.effortMode.mode==="forged") sibForged++; }
     if(sboff.flags.siblingsDepth!=null) sibRevBad++;   // off build must NOT produce siblingsDepth
   }
+  // MOTHER — motherDepth present + new fields + reversibility
+  let mo,mooff; try{ mo=Eon.buildDomainFacts("mother",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); mooff=Eoff.buildDomainFacts("mother",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); }catch(e){ mo=null; }
+  if(mo){ momN++;
+    if(mo.flags.motherDepth){ momDepthN++; if(mo.flags.motherDepth.pakshaBala&&mo.flags.motherDepth.pakshaBala.waxing) momWaxing++; }
+    if(mooff.flags.motherDepth!=null) momRevBad++;   // off build must NOT produce motherDepth
+  }
 }
 const pc=(x,d=n)=>(100*x/d).toFixed(1)+"%";
 console.log("SOP-DEPTH audit over "+n+" random ADULT charts (not the known cases):");
@@ -184,6 +192,8 @@ console.log("CAREER — careerSopContext produced: "+pc(careerSopN,careerN)+" of
 console.log("CAREER-SOP REVERSIBILITY (switch off → careerSopContext absent): mismatches = "+careerSopRevBad+"   "+(careerSopRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("SIBLINGS — siblingsDepth produced: "+pc(sibDepthN,sibN)+" of siblings charts  | effort 'forged': "+pc(sibForged,sibDepthN));
 console.log("SIBLINGS REVERSIBILITY (switch off → siblingsDepth absent): mismatches = "+sibRevBad+"   "+(sibRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
+console.log("MOTHER — motherDepth produced: "+pc(momDepthN,momN)+" of mother charts  | Moon waxing: "+pc(momWaxing,momDepthN));
+console.log("MOTHER REVERSIBILITY (switch off → motherDepth absent): mismatches = "+momRevBad+"   "+(momRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("FOREIGN — depth produced: "+pc(foreignDepthN,foreignN)+" of foreign charts  | trajectories "+JSON.stringify(fgTraj));
 console.log("FOREIGN — parental-tender (caregiver-planning) note raised: "+pc(foreignTender,foreignDepthN)+" of foreign-depth charts");
 console.log("FOREIGN REVERSIBILITY (switch off → foreignDepth absent): mismatches = "+foreignRevBad+"   "+(foreignRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));

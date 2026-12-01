@@ -93,6 +93,11 @@ const ENABLE_CAREER_DEPTH = true;
 // (Drekkana), the self-effort-vs-friction differentiator (1st–3rd lord 6-8 angle, Saturn/Rahu/Ketu
 // on the courage axis), and the action/initiative timing drivers. Off -> flags.siblingsDepth null.
 const ENABLE_SIBLINGS_DEPTH = true;
+// Mother & Home depth (Domain Patch 4): the 4th/Moon/Mars-Bhumikaraka/Venus convergence across D1,
+// D4, D9 AND D12 (maternal lineage), the Paksha Bala (waxing/waning Moon), 4th-house aspects + Jupiter
+// grace, the roots-vs-responsibility differentiator (Neecha Bhanga aware), and home/property timing.
+// Off -> flags.motherDepth null. NEVER a mother health/loss/lifespan prediction — care and roots only.
+const ENABLE_MOTHER_DEPTH = true;
 const NAISARGIKA_KARAKA = { children:"Jupiter", siblings:"Mars", mother:"Moon", marriage:"Venus", wealth:"Jupiter", fortune:"Sun", foreign:"Rahu" };
 const NAISARGIKA_ROLE   = { children:"Putrakaraka", siblings:"Bhratrukaraka", mother:"Matrukaraka", marriage:"Kalatrakaraka", wealth:"Dhanakaraka", fortune:"Pitrukaraka", foreign:"Videsha karaka" };
 // The single list of OWNER-ONLY flags the public (paid-user) packet must never carry. The gate in
@@ -3810,7 +3815,15 @@ function buildSiblingsDepth(d1P, d1LagnaSign, thirdLord, vargaChart, d9Houses, d
 // ── Mother, Home & Emotional Peace domain depth (SOP D4) ─────────────────────
 // The 4th-lord home matrix, Moon (Matrukaraka) emotional core, property/comfort outlook,
 // relocation signal and the convergence archetype.
-function buildMotherDepth(d1P, d1LagnaSign, fourthLord, vargaChart){
+// Paksha Bala (lunar-phase strength): the Moon waxes (Shukla, strong) 0–180° ahead of the Sun and
+// wanes (Krishna, inward) 180–360°. Reusable for mother (Matrukaraka), self and health.
+function getPakshaBala(sunLon, moonLon){
+  if(sunLon==null||moonLon==null) return null;
+  const diff=(((moonLon-sunLon)%360)+360)%360; const waxing=diff<=180;
+  return { angle:+diff.toFixed(1), waxing, phase: waxing?"Shukla Paksha (waxing)":"Krishna Paksha (waning)",
+    note: waxing?"a waxing Moon — an emotionally strong, well-resourced inner baseline":"a waning Moon — a more inward, reflective emotional baseline that recharges best in quiet" };
+}
+function buildMotherDepth(d1P, d1LagnaSign, fourthLord, vargaChart, d1Degrees, ascLon, d9Houses, d9LagnaSign, compound){
   try{
     const hof=(p)=>d1P[p]&&d1P[p].house;
     const dig=(p)=>d1P[p]&&d1P[p].dignity;
@@ -3870,6 +3883,85 @@ function buildMotherDepth(d1P, d1LagnaSign, fourthLord, vargaChart){
       }
     }catch(_){}
 
+    // ── 4th-house aspects + Jupiter's grace on the 4th / Moon (Patch 4.1 & 4.2).
+    const fourthHouseAspects = Object.keys(d1P).filter(p=>p!=="Lagna"&&hof(p)!==4&&hof(p)&&aspectsHouse(p,hof(p),4))
+      .map(p=>({ planet:p, fromHouse:hof(p), benefic:["Jupiter","Venus","Mercury","Moon"].includes(p) }));
+    const jupiterGrace = (hof("Jupiter")===4) || (hof("Jupiter")&&aspectsHouse("Jupiter",hof("Jupiter"),4))
+      || (hof("Jupiter")&&hof("Moon")&&aspectsHouse("Jupiter",hof("Jupiter"),hof("Moon")));
+
+    // ── Paksha Bala (waxing/waning Moon) and the nakshatra dispositors of the 4th lord & Moon.
+    const pakshaBala = getPakshaBala(d1Degrees&&d1Degrees.Sun, d1Degrees&&d1Degrees.Moon);
+    const nakOfP=(p)=>{ const n=(compound&&compound.nakshatra||[]).find(x=>x.planet===p); return n?{nakshatra:n.nakshatra, starLord:n.lord, starLordHouse:(n.lordHouse!=null?n.lordHouse:null)}:null; };
+    const nakshatra = { fourthLord: fourthLord?nakOfP(fourthLord):null, moon: nakOfP("Moon") };
+
+    // ── Mars (Bhumikaraka — land/property) and Venus (vehicles & domestic comforts).
+    const bhumikaraka = d1P.Mars ? { planet:"Mars", house:hof("Mars"), strong:(strong("Mars")&&!afflicted("Mars")),
+      note:(strong("Mars")&&!afflicted("Mars"))?"Mars (Bhumikaraka, the significator of land) is well placed — a real capacity to acquire and hold property":"Mars (Bhumikaraka) asks for patience and clean paperwork around land and property" } : null;
+    const vehicles = d1P.Venus ? { planet:"Venus", house:hof("Venus"), strong:(strong("Venus")&&!afflicted("Venus")),
+      note:(strong("Venus")&&!afflicted("Venus"))?"Venus (vehicles and domestic comforts) is strong — conveyances and a pleasant, comfortable home come with relative ease":"Venus (comforts) steadies through deliberate effort toward a settled, pleasant home" } : null;
+
+    // ── Fuller D4 (Patch 4.2): D4 lagna lord, D4 4th house/lord, Moon in D4, and the PRECISE D4 7th
+    //    (external property partnerships/disputes) vs the 7th-FROM-4th = D4 10th (the home's surroundings).
+    let d4=null;
+    if(vargaChart&&vargaChart.lagnaSign&&vargaChart.placements){
+      const d4li=V_SIGNS.indexOf(vargaChart.lagnaSign);
+      const d4LagLord=SIGN_LORDS[vargaChart.lagnaSign];
+      const d4FourthLord=SIGN_LORDS[V_SIGNS[(d4li+3)%12]];
+      const d4H=(p)=>vargaChart.placements[p]&&vargaChart.placements[p].house;
+      const occD4=(h)=>Object.keys(vargaChart.placements).filter(p=>d4H(p)===h);
+      d4={ d4Lagna:vargaChart.lagnaSign, d4LagLord, d4LagLordPlacement:vargaChart.placements[d4LagLord]||null,
+        d4FourthLord, d4FourthLordPlacement:vargaChart.placements[d4FourthLord]||null,
+        d4FourthOccupants:occD4(4), d4Moon:vargaChart.placements.Moon||null,
+        d4SeventhOccupants:occD4(7), d4TenthOccupants:occD4(10) };
+    }
+
+    // ── D12 (Dwadashamsha) maternal-lineage lens: the D12 4th = the mother's own lineage.
+    let d12Lineage=null;
+    try{
+      const d12=buildVargaChart("D12", d1Degrees, ascLon);
+      if(d12&&d12.lagnaSign&&d12.placements){
+        const d12H=(p)=>d12.placements[p]&&d12.placements[p].house;
+        const d12FourthOcc=Object.keys(d12.placements).filter(p=>d12H(p)===4);
+        const d12MoonH=d12H("Moon");
+        const ben=d12FourthOcc.some(p=>["Jupiter","Venus","Mercury"].includes(p)) || (d12MoonH&&[1,4,5,7,9,10].includes(d12MoonH));
+        const mal=d12FourthOcc.some(p=>["Saturn","Rahu","Ketu","Mars"].includes(p)) || (d12MoonH&&[6,8,12].includes(d12MoonH));
+        d12Lineage={ d12Lagna:d12.lagnaSign, fourthOccupants:d12FourthOcc, moonHouse:d12MoonH,
+          tone:(ben&&!mal)?"blessed":(mal&&!ben)?"tending":"mixed",
+          note:(ben&&!mal)?"the maternal lineage (the D12 4th) carries warmth and protective grace — strength that flows down the mother's line"
+            :(mal&&!ben)?"the maternal lineage (the D12 4th) carries some inherited burden to tend with compassion — healed by conscious care, never carried as fault"
+            :"the maternal lineage (the D12 4th) is of mixed inheritance — real warmth alongside patterns worth gently outgrowing" };
+      }
+    }catch(_){}
+
+    // ── D9 convergence (4th lord + Moon dignity in the navamsha).
+    let d9Convergence=null;
+    try{
+      const d9li=V_SIGNS.indexOf(d9LagnaSign);
+      if(d9li>=0&&d9Houses){
+        const d9HouseOf=(p)=>{ for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes(p))return h; } return null; };
+        const d9Of=(p)=>{ const h=d9HouseOf(p); if(!h)return null; const s=V_SIGNS[(d9li+h-1)%12]; return {house:h,sign:s,dignity:vDig(p,s)}; };
+        d9Convergence={ fourthLord:fourthLord?d9Of(fourthLord):null, moon:d9Of("Moon") };
+      }
+    }catch(_){}
+
+    // ── Emotional roots vs domestic responsibility (Patch 4.2): a Saturn/Rahu/Ketu weight on the 4th
+    //    or Moon means early responsibility / self-reliance maturing into second-half consolidation,
+    //    eased by Jupiter's grace or a cancelled debility (Neecha Bhanga).
+    const nbCancel=(p)=>(compound&&compound.neechaBhanga||[]).some(nb=>nb.planet===p&&(nb.level==="full"||nb.level==="partial"));
+    const heavyOn4OrMoon = ["Saturn","Rahu","Ketu"].some(m=> hof(m)===4 || conj("Moon",m)
+      || (hof(m)&&hof("Moon")&&aspectsHouse(m,hof(m),hof("Moon"))) || (hof(m)&&aspectsHouse(m,hof(m),4)));
+    const eased = jupiterGrace || nbCancel(fourthLord) || nbCancel("Moon");
+    const rootsVsResponsibility = heavyOn4OrMoon
+      ? { present:true, eased, note:"early life carries real domestic responsibility or emotional self-reliance (a heavier weight on the home-and-Moon axis)"+(eased?", eased by Jupiter's grace or a cancelled debility — it matures into a hard-won, self-built security and property consolidation in the second half":" — it matures into a consciously-chosen, self-built home and property consolidation in the second half, the reward for the early load") }
+      : { present:false, note:"the home-and-emotional axis is relatively unburdened — security builds in a steadier, less effortful way" };
+
+    // ── Home / property / maternal-care timing drivers (Patch 4.3): the 4th lord, Moon, the D4 4th &
+    //    11th lords, and Venus — their dasha/antardasha favour home acquisition and domestic peace.
+    const d4li2 = vargaChart&&vargaChart.lagnaSign ? V_SIGNS.indexOf(vargaChart.lagnaSign) : -1;
+    const d4FourthLord2 = d4li2>=0 ? SIGN_LORDS[V_SIGNS[(d4li2+3)%12]] : null;
+    const d4EleventhLord = d4li2>=0 ? SIGN_LORDS[V_SIGNS[(d4li2+10)%12]] : null;
+    const homeDrivers=[...new Set([fourthLord,"Moon",d4FourthLord2,d4EleventhLord,"Venus"].filter(Boolean))];
+
     // Convergence archetype (plain label).
     let archetype;
     if((homeChannel&&homeChannel.mode==="relocating") || hof("Rahu")===4) archetype="The Self-Built Sanctuary";
@@ -3878,7 +3970,9 @@ function buildMotherDepth(d1P, d1LagnaSign, fourthLord, vargaChart){
     else if(emotionalCore.grade==="sensitive" || emotionalCore.grade==="withdrawn") archetype="Peace Found Within, Not Without";
     else archetype="The Steady Homebuilder";
 
-    return { homeChannel, emotionalCore, propertyOutlook, relocating, fourthOccupants, d1FourthLordInD4, archetype, fourthLord };
+    return { homeChannel, emotionalCore, propertyOutlook, relocating, fourthOccupants, d1FourthLordInD4,
+      fourthHouseAspects, jupiterGrace, pakshaBala, nakshatra, bhumikaraka, vehicles, d4, d12Lineage,
+      d9Convergence, rootsVsResponsibility, homeDrivers, archetype, fourthLord };
   }catch(_){ return null; }
 }
 // ── Children, Progeny & Parent-Child Bond domain depth (SOP D5) ──────────────
@@ -6882,7 +6976,7 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
   }
   // Mother, Home & Emotional Peace domain depth (SOP D4).
   if(domainKey==="mother"){
-    try{ flags.motherDepth = buildMotherDepth(d1P, d1LagnaSign, hLord, vargaChart); }catch(_){ flags.motherDepth=null; }
+    try{ flags.motherDepth = ENABLE_MOTHER_DEPTH ? buildMotherDepth(d1P, d1LagnaSign, hLord, vargaChart, d1Degrees, ascLon, d9Houses, d9LagnaSign, compound) : null; }catch(_){ flags.motherDepth=null; }
   }
   // Children, Progeny & Parent-Child Bond domain depth (SOP D5).
   if(domainKey==="children"){
