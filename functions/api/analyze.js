@@ -4931,6 +4931,25 @@ function buildFortuneDepth(d1P, d1LagnaSign, ninthLord, d9Houses, d9LagnaSign, v
       ? { raise:true, note:"a gentle, undated prompt for proactive connection with your father or a father-figure — routine health check-ups and intentional time together are worthwhile, framed as care and presence, never as alarm" }
       : { raise:false };
 
+    // ── Paternal DUALITY (SOP D9 item 2): a strong/exalted Sun in D1 AND an 8th-house undercurrent
+    //    (the 9th lord in the D1 8th, or the Sun/Moon in the D12 8th) → a father of strong, principled
+    //    character AND a bond carrying 8th-house complexity (periods of emotional distance or reserve,
+    //    sudden upheaval, or a private/transformative dimension), which deepens through conscious
+    //    connection. GUARDRAIL: framed strictly as CHARACTER and RELATIONSHIP, never the father's
+    //    health, lifespan or loss (that stays with the undated paternalCare prompt above).
+    const sunStrongD1 = dig("Sun")==="Exalted" || dig("Sun")==="Own sign" || (sunStrong && !sunAfflicted);
+    let eighthUnder=null;
+    if(hof(l9)===8) eighthUnder="your 9th lord ("+l9+") sits in the 8th house";
+    else if(vargaChart&&vargaChart.placements){
+      const d12h=(p)=>vargaChart.placements[p]&&vargaChart.placements[p].house;
+      if(d12h("Sun")===8||d12h("Moon")===8){ const who=[d12h("Sun")===8?"the Sun":null,d12h("Moon")===8?"the Moon":null].filter(Boolean).join(" and ");
+        eighthUnder=who+(who.includes("and")?" occupy":" occupies")+" the 8th house of the D12 lineage chart"; }
+    }
+    const paternalDuality = (sunStrongD1 && eighthUnder)
+      ? { present:true, basis:eighthUnder,
+          note:"a paternal DUALITY — the Sun's strength marks a father (or father-figure) of strong, principled, dignified character who left a real imprint of authority on you, yet "+eighthUnder+", an 8th-house undercurrent that can show as periods of emotional distance or reserve, sudden upheavals, or a private, hard-to-read dimension to the bond; naming both sides is what makes the paternal reading ring true, and the relationship tends to deepen through conscious, unhurried connection on your part (this describes his character and the relationship, nothing more)" }
+      : { present:false };
+
     // ── Phase 4 — convergence archetype. "High Bhagya & Dharmic Alignment" is a HIGH-convergence label
     //    (SOP Phase 4) → it requires genuine agreement across D1 (9th lord & Sun strong + Dharma-
     //    Karmadhipati yoga), D9 (fortified) and D12 (supportive lineage). A meaningful minority.
@@ -4945,7 +4964,7 @@ function buildFortuneDepth(d1P, d1LagnaSign, ninthLord, d9Houses, d9LagnaSign, v
 
     return { bhagyaBaseline, ninthOccupants:ninthOcc, ninthAspectedBy, ninthLordPlacement, dharmaKarmadhipati,
       sunBond, nakshatraGate, d12Lens, maturation, axis39, lineageAxis, badhaka, bhagyaDrivers, paternalCare,
-      archetype, ninthLord:l9, sunKaraka:"Sun" };
+      paternalDuality, archetype, ninthLord:l9, sunKaraka:"Sun" };
   }catch(_){ return null; }
 }
 // Foreign Settlement & Global Life depth (SOP D10). The 4-9-12 relocation triangle in D1 → the D4

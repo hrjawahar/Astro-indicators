@@ -52,7 +52,7 @@ let careerDepth=0, careerN=0;
 let marDurN=0, marKarN=0, marSoftenBad=0;
 let childLeak=0, childOwnerHas=0, childN=0, childSpecial=0, childRevBad=0, childClientRaw=0;
 let healthN=0, healthRevBad=0, healthDepthN=0; const hdDosha={pitta:0,vata:0,kapha:0};
-let fortuneN=0, fortuneRevBad=0, fortuneDepthN=0, fortunePaternal=0; const fArch={};
+let fortuneN=0, fortuneRevBad=0, fortuneDepthN=0, fortunePaternal=0, fortuneDuality=0; const fArch={};
 let selfN=0, selfRevBad=0, selfDepthN=0;
 let careerSopN=0, careerSopRevBad=0;
 let sibN=0, sibRevBad=0, sibDepthN=0, sibForged=0;
@@ -135,7 +135,7 @@ for(let i=0;i<360;i++){
   // FORTUNE — depth present + reversibility + archetype distribution + paternal-care rate
   let ff,ffoff; try{ ff=Eon.buildDomainFacts("fortune",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); ffoff=Eoff.buildDomainFacts("fortune",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); }catch(e){ ff=null; }
   if(ff){ fortuneN++;
-    if(ff.flags.fortuneDepth){ fortuneDepthN++; const a=ff.flags.fortuneDepth.archetype; if(a) fArch[a]=(fArch[a]||0)+1; if(ff.flags.fortuneDepth.paternalCare&&ff.flags.fortuneDepth.paternalCare.raise) fortunePaternal++; }
+    if(ff.flags.fortuneDepth){ fortuneDepthN++; const a=ff.flags.fortuneDepth.archetype; if(a) fArch[a]=(fArch[a]||0)+1; if(ff.flags.fortuneDepth.paternalCare&&ff.flags.fortuneDepth.paternalCare.raise) fortunePaternal++; if(ff.flags.fortuneDepth.paternalDuality&&ff.flags.fortuneDepth.paternalDuality.present) fortuneDuality++; }
     if(ffoff.flags.fortuneDepth!==undefined) fortuneRevBad++;   // off build must NOT produce fortuneDepth
   }
   // FOREIGN — depth present + reversibility + trajectory distribution + parental-tender rate
@@ -194,6 +194,7 @@ console.log("HEALTH — depth produced: "+pc(healthDepthN,healthN)+" of health c
 console.log("HEALTH REVERSIBILITY (switch off → healthDepth absent): mismatches = "+healthRevBad+"   "+(healthRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("FORTUNE — depth produced: "+pc(fortuneDepthN,fortuneN)+" of fortune charts  | archetypes "+JSON.stringify(fArch));
 console.log("FORTUNE — paternal-care prompt raised (undated, structural): "+pc(fortunePaternal,fortuneDepthN)+" of fortune-depth charts");
+console.log("FORTUNE — paternal DUALITY present (strong Sun + 8th-house undercurrent): "+pc(fortuneDuality,fortuneDepthN)+" of fortune-depth charts");
 console.log("FORTUNE REVERSIBILITY (switch off → fortuneDepth absent): mismatches = "+fortuneRevBad+"   "+(fortuneRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("SELF — selfContext produced: "+pc(selfDepthN,selfN)+" of self charts");
 console.log("SELF REVERSIBILITY (switch off → selfContext absent): mismatches = "+selfRevBad+"   "+(selfRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
