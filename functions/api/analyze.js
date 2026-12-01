@@ -89,6 +89,10 @@ const ENABLE_SELF_DEPTH = true;
 // Lagna falls in D1, Sun & Saturn in D10, boundary-sensitivity). Off -> flags.careerSopContext null
 // (the existing careerCompass reading still stands). Additive; no scoring change.
 const ENABLE_CAREER_DEPTH = true;
+// Siblings & Courage depth (Domain Patch 3): the 3rd/Mars/11th convergence across D1, D9 AND D3
+// (Drekkana), the self-effort-vs-friction differentiator (1st–3rd lord 6-8 angle, Saturn/Rahu/Ketu
+// on the courage axis), and the action/initiative timing drivers. Off -> flags.siblingsDepth null.
+const ENABLE_SIBLINGS_DEPTH = true;
 const NAISARGIKA_KARAKA = { children:"Jupiter", siblings:"Mars", mother:"Moon", marriage:"Venus", wealth:"Jupiter", fortune:"Sun", foreign:"Rahu" };
 const NAISARGIKA_ROLE   = { children:"Putrakaraka", siblings:"Bhratrukaraka", mother:"Matrukaraka", marriage:"Kalatrakaraka", wealth:"Dhanakaraka", fortune:"Pitrukaraka", foreign:"Videsha karaka" };
 // The single list of OWNER-ONLY flags the public (paid-user) packet must never carry. The gate in
@@ -3675,10 +3679,11 @@ function buildOwnerSensitive(domainKey, d1P, d1LagnaSign, d9Houses, hLord, karak
 // The 3rd-lord courage matrix, Mars-drive nuance, younger-vs-elder sibling bonds, the
 // communication edge, and the convergence archetype — the domain-specific layer on top of
 // the universal engine (axis decoder, recurring lesson, agency matrix all apply already).
-function buildSiblingsDepth(d1P, d1LagnaSign, thirdLord, vargaChart){
+function buildSiblingsDepth(d1P, d1LagnaSign, thirdLord, vargaChart, d9Houses, d9LagnaSign){
   try{
     const li = V_SIGNS.indexOf(d1LagnaSign); if(li<0) return null;
     const signOfHouse = (h)=> V_SIGNS[(li + h - 1) % 12];
+    const firstLord = SIGN_LORDS[signOfHouse(1)];
     const eleventhLord = SIGN_LORDS[signOfHouse(11)];
     const hof = (p)=> d1P[p] && d1P[p].house;
     const dig = (p)=> d1P[p] && d1P[p].dignity;
@@ -3744,6 +3749,50 @@ function buildSiblingsDepth(d1P, d1LagnaSign, thirdLord, vargaChart){
       }
     }catch(_){}
 
+    // ── D9 convergence (SOP: 3rd lord, Mars/Bhratrukaraka, 11th lord across the navamsha too).
+    let d9Convergence=null;
+    try{
+      const d9li=V_SIGNS.indexOf(d9LagnaSign);
+      if(d9li>=0 && d9Houses){
+        const d9HouseOf=(p)=>{ for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes(p))return h; } return null; };
+        const d9Of=(p)=>{ const h=d9HouseOf(p); if(!h) return null; const s=V_SIGNS[(d9li+h-1)%12]; return { house:h, sign:s, dignity:vDig(p,s) }; };
+        d9Convergence={ thirdLord:d9Of(thirdLord), mars:d9Of("Mars"), eleventhLord:d9Of(eleventhLord) };
+      }
+    }catch(_){}
+
+    // ── fuller D3 (Drekkana) read: D3 Lagna, D3 3rd house/lord, and Mars in D3 (not only the D1
+    //    3rd lord's D3 position, which stays as d1ThirdLordInD3 above).
+    let d3=null;
+    try{
+      if(vargaChart&&vargaChart.lagnaSign&&vargaChart.placements){
+        const d3li=V_SIGNS.indexOf(vargaChart.lagnaSign);
+        const d3ThirdLord=SIGN_LORDS[V_SIGNS[(d3li+2)%12]];
+        const d3H=(p)=>vargaChart.placements[p]&&vargaChart.placements[p].house;
+        const d3ThirdOcc=Object.keys(vargaChart.placements).filter(p=>d3H(p)===3);
+        d3={ d3Lagna:vargaChart.lagnaSign, d3ThirdLord,
+          d3ThirdLordPlacement:(d3ThirdLord&&vargaChart.placements[d3ThirdLord])?vargaChart.placements[d3ThirdLord]:null,
+          d3ThirdOccupants:d3ThirdOcc, marsInD3:vargaChart.placements.Mars||null };
+      }
+    }catch(_){}
+
+    // ── self-effort vs friction differentiator (SOP Step 2): harmonious collaborative support
+    //    (benefic / strong 3rd & 11th lords) vs independence forged through friction (Saturn/Rahu/Ketu
+    //    on the courage axis, or a 6-8 angle between the 1st and 3rd lords).
+    const oneThreeAngle = (hof(firstLord)&&hof(thirdLord)) ? (((hof(thirdLord)-hof(firstLord)+12)%12)+1) : null;
+    const frictionForge = ["Saturn","Rahu","Ketu"].some(m=>hof(m)===3)
+      || conj("Mars","Saturn") || conj("Mars","Rahu") || conj("Mars","Ketu")
+      || (oneThreeAngle && [6,8].includes(oneThreeAngle)) || afflicted(thirdLord);
+    const support = strong(thirdLord) || strong(eleventhLord) || ["Jupiter","Venus","Mercury"].some(b=>hof(b)===3);
+    const effortMode = (frictionForge && !support)
+      ? { mode:"forged", note:"independence forged through friction — early sibling distance or heavy self-reliance (a malefic on the 3rd house of drive, or a 6-8 tension between your lagna lord "+firstLord+" and your 3rd lord "+thirdLord+") becomes the very forge for bold, self-made initiative" }
+      : support
+      ? { mode:"support", note:"harmonious collaborative support — a strong or benefic 3rd lord ("+thirdLord+") or 11th lord ("+eleventhLord+") brings siblings, allies and peer networks who genuinely back your initiative" }
+      : { mode:"mixed", note:"a mix of self-reliance and support — some ventures you carry solo, others are lifted by allies and peers" };
+
+    // ── action/initiative timing drivers (SOP Step 3): the 3rd lord, Mars, and the D3 3rd lord —
+    //    their dasha/antardasha are the prime windows for bold launches and skill mastery.
+    const initiativeDrivers = [...new Set([thirdLord, "Mars", (d3&&d3.d3ThirdLord)].filter(Boolean))];
+
     // Convergence archetype (plain label for the reader).
     let archetype;
     if(courageChannel && courageChannel.mode==="self-enterprise" && (marsDrive.grade==="decisive"))
@@ -3754,8 +3803,8 @@ function buildSiblingsDepth(d1P, d1LagnaSign, thirdLord, vargaChart){
       archetype = "The Patient Builder of Courage";
     else archetype = "The Steady Initiator";
 
-    return { courageChannel, marsDrive, siblingBonds, communicationEdge, thirdOccupants, d1ThirdLordInD3, archetype,
-      thirdLord, eleventhLord };
+    return { courageChannel, marsDrive, siblingBonds, communicationEdge, thirdOccupants, d1ThirdLordInD3,
+      d9Convergence, d3, effortMode, initiativeDrivers, archetype, thirdLord, eleventhLord };
   }catch(_){ return null; }
 }
 // ── Mother, Home & Emotional Peace domain depth (SOP D4) ─────────────────────
@@ -6829,7 +6878,7 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
   // Siblings & Courage domain depth (SOP D3): the 3rd-lord courage matrix, Mars drive, younger-vs-
   // elder sibling bonds, communication edge and archetype.
   if(domainKey==="siblings"){
-    try{ flags.siblingsDepth = buildSiblingsDepth(d1P, d1LagnaSign, hLord, vargaChart); }catch(_){ flags.siblingsDepth=null; }
+    try{ flags.siblingsDepth = ENABLE_SIBLINGS_DEPTH ? buildSiblingsDepth(d1P, d1LagnaSign, hLord, vargaChart, d9Houses, d9LagnaSign) : null; }catch(_){ flags.siblingsDepth=null; }
   }
   // Mother, Home & Emotional Peace domain depth (SOP D4).
   if(domainKey==="mother"){

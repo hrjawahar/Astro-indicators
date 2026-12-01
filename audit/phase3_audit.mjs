@@ -18,6 +18,7 @@ const AOFF= mkA(s=>s.replace("const ENABLE_D10_LENS = true;","const ENABLE_D10_L
                    .replace("const ENABLE_FOREIGN_DEPTH = true;","const ENABLE_FOREIGN_DEPTH = false;")
                    .replace("const ENABLE_SELF_DEPTH = true;","const ENABLE_SELF_DEPTH = false;")
                    .replace("const ENABLE_CAREER_DEPTH = true;","const ENABLE_CAREER_DEPTH = false;")
+                   .replace("const ENABLE_SIBLINGS_DEPTH = true;","const ENABLE_SIBLINGS_DEPTH = false;")
                    .replace("const ENABLE_NAISARGIKA_KARAKA = true;","const ENABLE_NAISARGIKA_KARAKA = false;")
                    .replace("const ENABLE_OWNER_INTIMATE = true;","const ENABLE_OWNER_INTIMATE = false;"), "off");
 const Eon=await import(AON+"?t="+Date.now()); const Eoff=await import(AOFF+"?t="+Date.now());
@@ -51,6 +52,7 @@ let healthN=0, healthRevBad=0, healthDepthN=0; const hdDosha={pitta:0,vata:0,kap
 let fortuneN=0, fortuneRevBad=0, fortuneDepthN=0, fortunePaternal=0; const fArch={};
 let selfN=0, selfRevBad=0, selfDepthN=0;
 let careerSopN=0, careerSopRevBad=0;
+let sibN=0, sibRevBad=0, sibDepthN=0, sibForged=0;
 let foreignN=0, foreignRevBad=0, foreignDepthN=0, foreignTender=0; const fgTraj={};
 const OWNER_ONLY=["ownerSensitive","intimacyProfile","affairTiming"];
 // Owner-payload-only phrases (archetype, reading, D7 factor strings). These appear ONLY in the
@@ -145,6 +147,12 @@ for(let i=0;i<360;i++){
     if(cf.flags.careerSopContext) careerSopN++;
     if(cfoff.flags.careerSopContext!=null) careerSopRevBad++;   // off build must NOT produce careerSopContext
   }
+  // SIBLINGS — siblingsDepth present + new fields + reversibility
+  let sb,sboff; try{ sb=Eon.buildDomainFacts("siblings",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); sboff=Eoff.buildDomainFacts("siblings",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); }catch(e){ sb=null; }
+  if(sb){ sibN++;
+    if(sb.flags.siblingsDepth){ sibDepthN++; if(sb.flags.siblingsDepth.effortMode&&sb.flags.siblingsDepth.effortMode.mode==="forged") sibForged++; }
+    if(sboff.flags.siblingsDepth!=null) sibRevBad++;   // off build must NOT produce siblingsDepth
+  }
 }
 const pc=(x,d=n)=>(100*x/d).toFixed(1)+"%";
 console.log("SOP-DEPTH audit over "+n+" random ADULT charts (not the known cases):");
@@ -174,6 +182,8 @@ console.log("SELF — selfContext produced: "+pc(selfDepthN,selfN)+" of self cha
 console.log("SELF REVERSIBILITY (switch off → selfContext absent): mismatches = "+selfRevBad+"   "+(selfRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("CAREER — careerSopContext produced: "+pc(careerSopN,careerN)+" of career charts");
 console.log("CAREER-SOP REVERSIBILITY (switch off → careerSopContext absent): mismatches = "+careerSopRevBad+"   "+(careerSopRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
+console.log("SIBLINGS — siblingsDepth produced: "+pc(sibDepthN,sibN)+" of siblings charts  | effort 'forged': "+pc(sibForged,sibDepthN));
+console.log("SIBLINGS REVERSIBILITY (switch off → siblingsDepth absent): mismatches = "+sibRevBad+"   "+(sibRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("FOREIGN — depth produced: "+pc(foreignDepthN,foreignN)+" of foreign charts  | trajectories "+JSON.stringify(fgTraj));
 console.log("FOREIGN — parental-tender (caregiver-planning) note raised: "+pc(foreignTender,foreignDepthN)+" of foreign-depth charts");
 console.log("FOREIGN REVERSIBILITY (switch off → foreignDepth absent): mismatches = "+foreignRevBad+"   "+(foreignRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
