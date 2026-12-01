@@ -4648,6 +4648,31 @@ function buildWealthDepth(d1P, d1LagnaSign, secondLord, d9Houses, d9LagnaSign, d
       }
     }catch(_){}
 
+    // ── D9 6th-house COMPETITIVE-WEALTH lift (Vipareeta-style, SOP D8 D9 nuance). When the D9 Lagna
+    //    lord and/or the D9 9th lord sit in the D9 6th house in Friend / Own / Exalted dignity, the
+    //    6th's "obstacles & service" reading inverts into a competitive problem-solving / advisory
+    //    EARNING strength — winning by solving hard problems — not merely struggle. Balances the
+    //    maturation read, which otherwise treats a D9-6th significator as plain weakness.
+    let d9SixthLift=null;
+    try{
+      if(d9li>=0 && d9Houses){
+        const d9LagLord=V_LORD[d9LagnaSign];
+        const d9NinthLord=V_LORD[V_SIGNS[(d9li+8)%12]];
+        const d9Sixth=(d9Houses[6]||[]);
+        const goodDig=(p)=>{ const s=d9Sign(p); if(!s)return false; return V_EX[p]===s || ["own","friend"].includes(natRelation(p,s)); };
+        const lifters=[["D9 Ascendant lord",d9LagLord],["D9 9th lord",d9NinthLord]]
+          .filter(([role,p])=> p && d9Sixth.includes(p) && goodDig(p));
+        if(lifters.length){
+          const names=[...new Set(lifters.map(l=>l[1]))];
+          d9SixthLift={ planets:names, both:(lifters.length>=2 && names.length>=2),
+            note:(lifters.length>=2 && names.length>=2
+                 ? "both your D9 Ascendant lord and D9 9th lord ("+names.join(" and ")+") sit well-dignified in the navamsha 6th house"
+                 : "your "+lifters[0][0]+" ("+lifters[0][1]+") sits well-dignified in the navamsha 6th house")
+              +" — the classical competitive-victory / problem-solving wealth signature: strong probability of earning by SOLVING hard problems (advisory, consulting, litigation, turnarounds, specialised service), so this placement is a source of income and resilience, not merely obstacles" };
+        }
+      }
+    }catch(_){}
+
     // ── Recurring money lesson (2-8 security vs upheaval; 6-12 debt vs spending; Saturn patience).
     const on=(p,h)=>hof(p)===h;
     const jH=hof("Jupiter"), satH=hof("Saturn");
@@ -4703,7 +4728,7 @@ function buildWealthDepth(d1P, d1LagnaSign, secondLord, d9Houses, d9LagnaSign, d
     else archetype="Steady, Habit-Led Accumulation";
 
     return { earningEngine, dhanaYogas, pipeline, retention, investmentStyle, horaPolarity, d4Asset,
-      maturation, induLagna, recurringFocus, moneyAxes, nakshatraGate, archetype, secondLord:l2, eleventhLord:l11 };
+      maturation, induLagna, d9SixthLift, recurringFocus, moneyAxes, nakshatraGate, archetype, secondLord:l2, eleventhLord:l11 };
   }catch(_){ return null; }
 }
 // Father, Fortune & Life Purpose depth (SOP D9). D1 Bhagya (9th house/lord) + Sun (Pitrukaraka)
