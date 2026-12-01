@@ -5052,14 +5052,27 @@ function buildForeignDepth(d1P, d1LagnaSign, d1Degrees, ascLon, d9Houses, d9Lagn
     // counts even when the lord is not itself in the D9 9th/12th.
     const d9RahuHouse=d9HouseOf("Rahu");
     const d9Roots = [d9LagLord,d9FourthLord,d9SeventhLord].filter(Boolean).some(p=>{ const h=d9HouseOf(p); return h&&([9,12].includes(h) || (d9RahuHouse&&h===d9RahuHouse)); }) || [9,12].some(h=>(d9Houses&&d9Houses[h]||[]).includes("Rahu"));
-    let d10Career=null;
+    let d10Career=null, d10Lens=null;
     try{
       const d10=buildVargaChart("D10", d1Degrees, ascLon);
       if(d10&&d10.placements&&d10.lagnaSign){
         const d10li=V_SIGNS.indexOf(d10.lagnaSign);
         const d10H=(p)=>d10.placements[p]&&d10.placements[p].house;
         const d10TenthLord=V_LORD[V_SIGNS[(d10li+9)%12]];
-        d10Career = (d10TenthLord&&[9,12].includes(d10H(d10TenthLord))) || [10,12].some(h=>Object.keys(d10.placements).filter(p=>d10H(p)===h).includes("Rahu"));
+        const tenthLordH=d10H(d10TenthLord)||null;
+        const rahuH=d10H("Rahu")||null;
+        const nineTwelveOcc=Object.keys(d10.placements).filter(p=>[9,12].includes(d10H(p)));
+        d10Career = (d10TenthLord&&[9,12].includes(tenthLordH)) || [10,12].some(h=>Object.keys(d10.placements).filter(p=>d10H(p)===h).includes("Rahu"));
+        // D10 TRANSPARENCY (SOP D10 item 1): expose the D10 Lagna, the D10 10th-lord placement and the
+        // D10 9th/12th (foreign) links so WHY THIS READING can print them like D4 and D9.
+        d10Lens={ d10Lagna:d10.lagnaSign, d10TenthLord, tenthLordHouse:tenthLordH,
+          tenthLordInForeign:!!(tenthLordH&&[9,12].includes(tenthLordH)),
+          rahuHouse:rahuH, foreignHouseOccupants:nineTwelveOcc,
+          note: (d10TenthLord&&[9,12].includes(tenthLordH))
+            ? "in the career varga (D10) the 10th lord ("+d10TenthLord+") sits in the "+ordinalD(tenthLordH)+" house — a foreign/offshore house, so professional standing genuinely draws on cross-border or overseas work"
+            : (rahuH&&[10,12].includes(rahuH))
+            ? "in the career varga (D10) Rahu sits in the "+ordinalD(rahuH)+" house — a pull toward foreign-facing or unconventional professional ground"
+            : "in the career varga (D10) professional standing is not strongly routed through the foreign (9th/12th) houses — career is well-supported on home ground" };
       }
     }catch(_){}
 
@@ -5162,9 +5175,17 @@ function buildForeignDepth(d1P, d1LagnaSign, d1Degrees, ascLon, d9Houses, d9Lagn
     const purpose = d9Roots&&(d9SeventhLord&&[9,12].includes(d9HouseOf(d9SeventhLord))) ? "marriage/partnership"
       : d10Career ? "career" : (l9&&[9,12].includes(hof(l9)))||occ(9).includes("Rahu") ? "higher education" : "career";
 
+    // 9th-LORD-IN-12th DIFFERENTIATOR (SOP D10 item 2): when the D4 anchors homeward (no settlement
+    //    votes) BUT the 9th lord sits in the D1 12th, the chart still strongly favours higher education
+    //    abroad, research, or cross-border institutional / advisory work — WITHOUT a permanent uproot.
+    const globalEducationOrAdvisoryFit = (settlementVotes===0 && l9 && hof(l9)===12)
+      ? { present:true, ninthLord:l9,
+          note:"your 9th lord ("+l9+") sits in the 12th house while the residence chart (D4) stays rooted at home — a strong probability of higher education abroad, research, or cross-border institutional / advisory work (visiting faculty, global programmes, foreign-funded projects) that enriches the career WITHOUT a permanent move overseas" }
+      : { present:false };
+
     return { settlementVotes, links, triangleLinks:links, fourthAnchored, globalFromHome,
-      nakshatraGate, badhaka:badhakaForeign, d4Gate, d9Roots:!!d9Roots, d10Career:!!d10Career, d12Parents,
-      axisBelonging, axisVisa, axisParental, trajectory, trajectoryNote, chartsAgreeing,
+      nakshatraGate, badhaka:badhakaForeign, d4Gate, d9Roots:!!d9Roots, d10Career:!!d10Career, d10Lens, d12Parents,
+      globalEducationOrAdvisoryFit, axisBelonging, axisVisa, axisParental, trajectory, trajectoryNote, chartsAgreeing,
       relocationDrivers, returnDrivers, purpose, twelfthLord:l12, foreignKaraka:"Rahu" };
   }catch(_){ return null; }
 }

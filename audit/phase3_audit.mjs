@@ -57,7 +57,7 @@ let selfN=0, selfRevBad=0, selfDepthN=0;
 let careerSopN=0, careerSopRevBad=0;
 let sibN=0, sibRevBad=0, sibDepthN=0, sibForged=0;
 let momN=0, momRevBad=0, momDepthN=0, momWaxing=0;
-let foreignN=0, foreignRevBad=0, foreignDepthN=0, foreignTender=0; const fgTraj={};
+let foreignN=0, foreignRevBad=0, foreignDepthN=0, foreignTender=0, foreignD10Lens=0, foreignGlobalEdu=0; const fgTraj={};
 const OWNER_ONLY=["ownerSensitive","intimacyProfile","affairTiming"];
 // Owner-payload-only phrases (archetype, reading, D7 factor strings). These appear ONLY in the
 // childTemperamentOwner flag — never in the client-facing instruction text or the gentle touch — so
@@ -141,7 +141,7 @@ for(let i=0;i<360;i++){
   // FOREIGN — depth present + reversibility + trajectory distribution + parental-tender rate
   let fg,fgoff; try{ fg=Eon.buildDomainFacts("foreign",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); fgoff=Eoff.buildDomainFacts("foreign",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); }catch(e){ fg=null; }
   if(fg){ foreignN++;
-    if(fg.flags.foreignDepth){ foreignDepthN++; const t=fg.flags.foreignDepth.trajectory; if(t) fgTraj[t]=(fgTraj[t]||0)+1; if(fg.flags.foreignDepth.d12Parents&&fg.flags.foreignDepth.d12Parents.tone==="tender") foreignTender++; }
+    if(fg.flags.foreignDepth){ foreignDepthN++; const t=fg.flags.foreignDepth.trajectory; if(t) fgTraj[t]=(fgTraj[t]||0)+1; if(fg.flags.foreignDepth.d12Parents&&fg.flags.foreignDepth.d12Parents.tone==="tender") foreignTender++; if(fg.flags.foreignDepth.d10Lens) foreignD10Lens++; if(fg.flags.foreignDepth.globalEducationOrAdvisoryFit&&fg.flags.foreignDepth.globalEducationOrAdvisoryFit.present) foreignGlobalEdu++; }
     if(fgoff.flags.foreignDepth!==undefined) foreignRevBad++;   // off build must NOT produce foreignDepth
   }
   // SELF — selfContext present + reversibility
@@ -206,5 +206,6 @@ console.log("MOTHER — motherDepth produced: "+pc(momDepthN,momN)+" of mother c
 console.log("MOTHER REVERSIBILITY (switch off → motherDepth absent): mismatches = "+momRevBad+"   "+(momRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("FOREIGN — depth produced: "+pc(foreignDepthN,foreignN)+" of foreign charts  | trajectories "+JSON.stringify(fgTraj));
 console.log("FOREIGN — parental-tender (caregiver-planning) note raised: "+pc(foreignTender,foreignDepthN)+" of foreign-depth charts");
+console.log("FOREIGN — D10 transparency lens present: "+pc(foreignD10Lens,foreignDepthN)+" | global-education/advisory fit present: "+pc(foreignGlobalEdu,foreignDepthN)+" of foreign-depth charts");
 console.log("FOREIGN REVERSIBILITY (switch off → foreignDepth absent): mismatches = "+foreignRevBad+"   "+(foreignRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 [AON,AOFF,DP].forEach(f=>fs.unlinkSync(f));
