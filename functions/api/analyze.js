@@ -80,6 +80,10 @@ const ENABLE_FORTUNE_DEPTH = true;
 // drivers. Off -> flags.foreignDepth null (general 12th-house reading). NEVER a guaranteed visa, PR,
 // citizenship or immigration OUTCOME — strong-probability trajectories and preparation guidance only.
 const ENABLE_FOREIGN_DEPTH = true;
+// Self & Character depth (Domain Patch 1): the Lagna–Sun–Moon–Atmakaraka identity triad across D1/D9,
+// the D1→D9 self-maturation shift, Paka Lagna, Karakamsha, Chandra Lagna and the nodal/dominant axis.
+// Off -> flags.selfContext null (general Lagna/Sun/Moon identity reading). Additive; no scoring change.
+const ENABLE_SELF_DEPTH = true;
 const NAISARGIKA_KARAKA = { children:"Jupiter", siblings:"Mars", mother:"Moon", marriage:"Venus", wealth:"Jupiter", fortune:"Sun", foreign:"Rahu" };
 const NAISARGIKA_ROLE   = { children:"Putrakaraka", siblings:"Bhratrukaraka", mother:"Matrukaraka", marriage:"Kalatrakaraka", wealth:"Dhanakaraka", fortune:"Pitrukaraka", foreign:"Videsha karaka" };
 // The single list of OWNER-ONLY flags the public (paid-user) packet must never carry. The gate in
@@ -2039,6 +2043,7 @@ const AXIS_THEMES = {
   '2-8': 'resources and transformation — accumulation and loss, inheritance and letting go form the core tension',
   '5-11': 'creativity and community — individual expression and collective belonging are the dominant motifs',
   '3-9': 'communication and dharma — learning, teaching, and the search for meaning run through the life',
+  '6-12': 'service and surrender — daily work, health and obligations set against retreat, release and the inner world form the core tension',
 };
 
 function classifyChartPattern(d1, d9, yogasD1, yogasD9) {
@@ -5343,6 +5348,86 @@ function buildKarakamsha(charaKarakas, d9Houses, d9LagnaSign){
       note:"Karakamsha (the Atmakaraka "+ak+"'s navamsha sign) and the 10th from it are the classical pointer to the true nature of vocation and calling." };
   }catch(_){ return null; }
 }
+// SELF & CHARACTER depth (Domain Patch 1). The Lagna–Sun–Moon–Atmakaraka identity triad read across
+// D1 and D9 (dignity + nakshatra star-lord + house angle), the D1→D9 self-maturation shift of the
+// Lagna lord and Atmakaraka, the Paka Lagna (secondary ascendant), the Karakamsha, the Chandra Lagna
+// cross-check, and the Rahu–Ketu nodal axis with the dominant house-opposition weight. CONSUMES the
+// shared nakshatra data (compound.nakshatra / nakOf) and buildKarakamsha — it does not rebuild them.
+function buildSelfContext({ d1P, d1LagnaSign, d9Houses, d9LagnaSign, hLord, charaKarakas, ascLon, compound }){
+  try{
+    if(!d1P || !d1LagnaSign) return null;
+    const li=V_SIGNS.indexOf(d1LagnaSign); const d9li=V_SIGNS.indexOf(d9LagnaSign);
+    const akPlanet=(charaKarakas&&charaKarakas.karakas)?(charaKarakas.karakas.find(k=>k.role==="Atmakaraka")||{}).planet:null;
+    const hof=(p)=> d1P[p] && d1P[p].house;
+    const sof=(p)=> d1P[p] && d1P[p].sign;
+    const digOf=(p)=> d1P[p] && d1P[p].dignity;
+    const d9HouseOf=(p)=>{ if(!d9Houses)return null; for(let h=1;h<=12;h++){ if((d9Houses[h]||[]).includes(p))return h; } return null; };
+    const d9SignOf=(p)=>{ const h=d9HouseOf(p); return (h&&d9li>=0)?V_SIGNS[(d9li+h-1)%12]:null; };
+    const nakOfPlanet=(p)=>{ const n=(compound&&compound.nakshatra||[]).find(x=>x.planet===p); return n?{nakshatra:n.nakshatra, starLord:n.lord, starLordHouse:(n.lordHouse!=null?n.lordHouse:null)}:null; };
+    const K=[1,4,7,10], T=[1,5,9], D=[6,8,12];
+    const ordH=(h)=>ordinalD(h);
+
+    // ── identity triad: Lagna (point), Lagna lord, Sun, Moon, Atmakaraka — each across D1 and D9.
+    const member=(role, planet, isPoint)=>{
+      if(isPoint){
+        const nk=(ascLon!=null)?nakOf(ascLon):null; const slord=nk?nk.lord:null;
+        return { role, planet:null,
+          d1:{ sign:d1LagnaSign, house:1, dignity:null, nakshatra:nk?nk.name:null, starLord:slord, starLordHouse:slord?hof(slord):null },
+          d9:{ sign:d9LagnaSign, house:1, dignity:null } };
+      }
+      if(!planet || !d1P[planet]) return null;
+      const nk=nakOfPlanet(planet);
+      const d9h=d9HouseOf(planet), d9s=d9SignOf(planet);
+      return { role, planet,
+        d1:{ sign:sof(planet), house:hof(planet), dignity:digOf(planet), nakshatra:nk?nk.nakshatra:null, starLord:nk?nk.starLord:null, starLordHouse:nk?nk.starLordHouse:null },
+        d9:{ sign:d9s, house:d9h, dignity:(d9s?vDig(planet,d9s):null) } };
+    };
+    const triad=[
+      member("Lagna (the rising self)", null, true),
+      member("Lagna lord (how the self operates)", hLord, false),
+      member("Sun (soul / vitality)", "Sun", false),
+      member("Moon (mind / emotional baseline)", "Moon", false),
+      member("Atmakaraka (the soul's central theme)", akPlanet, false),
+    ].filter(Boolean);
+
+    // ── D1→D9 self-maturation shift for the Lagna lord and the Atmakaraka.
+    const classifyShift=(p)=>{
+      if(!p) return null; const d1h=hof(p), d9h=d9HouseOf(p); if(!d1h||!d9h) return null;
+      const d1d=digOf(p), d9s=d9SignOf(p), d9d=d9s?vDig(p,d9s):null;
+      const place=(h)=> D.includes(h)?"testing":(K.includes(h)||T.includes(h))?"strong":"neutral";
+      const p1=place(d1h), p2=place(d9h); let dir, note;
+      if(p1==="testing" && p2==="strong"){ dir="rises"; note=p+" begins under pressure (the "+ordH(d1h)+" in the birth chart) and strengthens in the navamsha (the "+ordH(d9h)+") — early self-doubt or reinvention giving way to second-half authority and clarity"; }
+      else if(p1==="strong" && p2==="testing"){ dir="inward"; note=p+" starts prominent (the "+ordH(d1h)+") but the navamsha (the "+ordH(d9h)+") turns it inward — early visibility maturing into a quieter, more self-defined authority"; }
+      else if(d1d==="Debilitated" && (d9d==="Exalted"||d9d==="Own sign")){ dir="rises"; note=p+" is debilitated in the birth chart but dignified in the navamsha — a classic late-blooming strength: an early setback that matures into real clarity"; }
+      else if((d1d==="Exalted"||d1d==="Own sign") && d9d==="Debilitated"){ dir="humbles"; note=p+" is dignified at birth but humbled in the navamsha — an early ease that life asks you to re-earn more consciously in the second half"; }
+      else { dir="steady"; note=p+" holds a fairly steady quality from the birth chart (the "+ordH(d1h)+") into the navamsha (the "+ordH(d9h)+") — consistent self-expression rather than one dramatic turning point"; }
+      return { planet:p, d1House:d1h, d9House:d9h, d1Dignity:d1d, d9Dignity:d9d, dir, note };
+    };
+    const maturation={ lagnaLord:classifyShift(hLord), atmakaraka:classifyShift(akPlanet) };
+
+    // ── Paka Lagna (sign the Lagna lord occupies) — a secondary ascendant colouring temperament.
+    const pakaSign=sof(hLord);
+    const pakaLagna=pakaSign?{ sign:pakaSign, lord:V_LORD[pakaSign],
+      note:"The Paka Lagna is the sign your Lagna lord ("+hLord+") occupies — "+pakaSign+" — a secondary ascendant that adds a "+pakaSign+" colouring to your core "+d1LagnaSign+" temperament." }:null;
+
+    // ── Chandra Lagna (Moon sign) — character is read 50% from the Lagna, 50% from the Moon.
+    const moonSign=sof("Moon");
+    const chandraLagna=moonSign?{ sign:moonSign, house:hof("Moon"), lord:V_LORD[moonSign],
+      note:"Your Chandra Lagna (Moon sign, "+moonSign+") is the emotional-mind ascendant, read alongside the rising sign — character is half the Lagna, half the Moon." }:null;
+
+    // ── Nodal axis (Rahu–Ketu) + the dominant house-opposition by planetary weight (all six axes).
+    const axisOf=(h)=> [1,7].includes(h)?"1-7":[4,10].includes(h)?"4-10":[2,8].includes(h)?"2-8":[5,11].includes(h)?"5-11":[3,9].includes(h)?"3-9":[6,12].includes(h)?"6-12":null;
+    const rahuH=hof("Rahu"), ketuH=hof("Ketu");
+    const nodalAxis=rahuH?{ axis:axisOf(rahuH), rahuHouse:rahuH, ketuHouse:ketuH,
+      meaning:AXIS_THEMES[axisOf(rahuH)]||"", note:"Your Rahu–Ketu axis falls on the "+ordH(rahuH)+"–"+ordH(ketuH||((rahuH+6-1)%12)+1)+" houses — the life-curriculum the chart keeps returning to." }:null;
+    const axisW={'1-7':0,'4-10':0,'2-8':0,'5-11':0,'3-9':0,'6-12':0};
+    for(const p of Object.keys(d1P)){ if(p==="Lagna")continue; const h=hof(p); if(!h)continue; const ax=axisOf(h); if(!ax)continue; axisW[ax]+= (K.includes(h)||T.includes(h))?2:1; }
+    const domEntry=Object.entries(axisW).sort((a,b)=>b[1]-a[1])[0];
+    const dominantAxis=domEntry&&domEntry[1]>0?{ axis:domEntry[0], weight:domEntry[1], meaning:AXIS_THEMES[domEntry[0]]||"" }:null;
+
+    return { triad, maturation, pakaLagna, karakamsha:buildKarakamsha(charaKarakas, d9Houses, d9LagnaSign), chandraLagna, nodalAxis, dominantAxis };
+  }catch(_){ return null; }
+}
 function buildAkAmkRelation(charaKarakas, d1P){
   try{
     const g=(r)=>(charaKarakas&&charaKarakas.karakas)?(charaKarakas.karakas.find(k=>k.role===r)||{}).planet:null;
@@ -5906,6 +5991,14 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
   if(domainKey==="self"){
     // Foreign education (under-25 only; the builder returns null otherwise) — for parent planning.
     try{ flags.foreignEducation = buildForeignEducation({ d1P, d1LagnaSign, dashas, birthDate, currentAge }); }catch(_){ flags.foreignEducation=null; }
+    // Identity triad + D1→D9 maturation + Paka/Chandra Lagna + Karakamsha + nodal axis (Domain Patch 1).
+    try{
+      flags.selfContext = ENABLE_SELF_DEPTH ? buildSelfContext({ d1P, d1LagnaSign, d9Houses, d9LagnaSign, hLord, charaKarakas, ascLon, compound }) : null;
+      // Fill the Trikona→Kendra maturation case the shared shiftHeadline does not cover: a Lagna lord
+      // in a D1 trikona that moves to a D9 kendra is a genuine self-maturation the reader should get.
+      const ms=flags.selfContext&&flags.selfContext.maturation&&flags.selfContext.maturation.lagnaLord;
+      if(!flags.shift && ms && [1,5,9].includes(ms.d1House) && [1,4,7,10].includes(ms.d9House)) flags.shift = ms.note;
+    }catch(_){ flags.selfContext=null; }
   }
   if(domainKey==="marriage"){
     const sevOcc=occupants.map(o=>o.planet);

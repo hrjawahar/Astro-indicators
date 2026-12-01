@@ -16,6 +16,7 @@ const AOFF= mkA(s=>s.replace("const ENABLE_D10_LENS = true;","const ENABLE_D10_L
                    .replace("const ENABLE_WEALTH_DEPTH = true;","const ENABLE_WEALTH_DEPTH = false;")
                    .replace("const ENABLE_FORTUNE_DEPTH = true;","const ENABLE_FORTUNE_DEPTH = false;")
                    .replace("const ENABLE_FOREIGN_DEPTH = true;","const ENABLE_FOREIGN_DEPTH = false;")
+                   .replace("const ENABLE_SELF_DEPTH = true;","const ENABLE_SELF_DEPTH = false;")
                    .replace("const ENABLE_NAISARGIKA_KARAKA = true;","const ENABLE_NAISARGIKA_KARAKA = false;")
                    .replace("const ENABLE_OWNER_INTIMATE = true;","const ENABLE_OWNER_INTIMATE = false;"), "off");
 const Eon=await import(AON+"?t="+Date.now()); const Eoff=await import(AOFF+"?t="+Date.now());
@@ -47,6 +48,7 @@ let careerDepth=0, careerN=0;
 let childLeak=0, childOwnerHas=0, childN=0, childSpecial=0, childRevBad=0, childClientRaw=0;
 let healthN=0, healthRevBad=0, healthDepthN=0; const hdDosha={pitta:0,vata:0,kapha:0};
 let fortuneN=0, fortuneRevBad=0, fortuneDepthN=0, fortunePaternal=0; const fArch={};
+let selfN=0, selfRevBad=0, selfDepthN=0;
 let foreignN=0, foreignRevBad=0, foreignDepthN=0, foreignTender=0; const fgTraj={};
 const OWNER_ONLY=["ownerSensitive","intimacyProfile","affairTiming"];
 // Owner-payload-only phrases (archetype, reading, D7 factor strings). These appear ONLY in the
@@ -129,6 +131,12 @@ for(let i=0;i<360;i++){
     if(fg.flags.foreignDepth){ foreignDepthN++; const t=fg.flags.foreignDepth.trajectory; if(t) fgTraj[t]=(fgTraj[t]||0)+1; if(fg.flags.foreignDepth.d12Parents&&fg.flags.foreignDepth.d12Parents.tone==="tender") foreignTender++; }
     if(fgoff.flags.foreignDepth!==undefined) foreignRevBad++;   // off build must NOT produce foreignDepth
   }
+  // SELF — selfContext present + reversibility
+  let sf,sfoff; try{ sf=Eon.buildDomainFacts("self",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); sfoff=Eoff.buildDomainFacts("self",c.deg,c.lag,c.d9.houses,c.d9.lagnaSign,ck,dashas,"1985-07-01",asc,{},"female",""); }catch(e){ sf=null; }
+  if(sf){ selfN++;
+    if(sf.flags.selfContext) selfDepthN++;
+    if(sfoff.flags.selfContext!=null) selfRevBad++;   // off build must NOT produce selfContext
+  }
 }
 const pc=(x,d=n)=>(100*x/d).toFixed(1)+"%";
 console.log("SOP-DEPTH audit over "+n+" random ADULT charts (not the known cases):");
@@ -154,6 +162,8 @@ console.log("HEALTH REVERSIBILITY (switch off → healthDepth absent): mismatche
 console.log("FORTUNE — depth produced: "+pc(fortuneDepthN,fortuneN)+" of fortune charts  | archetypes "+JSON.stringify(fArch));
 console.log("FORTUNE — paternal-care prompt raised (undated, structural): "+pc(fortunePaternal,fortuneDepthN)+" of fortune-depth charts");
 console.log("FORTUNE REVERSIBILITY (switch off → fortuneDepth absent): mismatches = "+fortuneRevBad+"   "+(fortuneRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
+console.log("SELF — selfContext produced: "+pc(selfDepthN,selfN)+" of self charts");
+console.log("SELF REVERSIBILITY (switch off → selfContext absent): mismatches = "+selfRevBad+"   "+(selfRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
 console.log("FOREIGN — depth produced: "+pc(foreignDepthN,foreignN)+" of foreign charts  | trajectories "+JSON.stringify(fgTraj));
 console.log("FOREIGN — parental-tender (caregiver-planning) note raised: "+pc(foreignTender,foreignDepthN)+" of foreign-depth charts");
 console.log("FOREIGN REVERSIBILITY (switch off → foreignDepth absent): mismatches = "+foreignRevBad+"   "+(foreignRevBad===0?"✓ CLEAN REVERT":"✗ REGRESSION"));
