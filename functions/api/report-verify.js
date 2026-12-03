@@ -413,6 +413,17 @@ function checkPlacement(text, facts, out){
     const re2 = /\b(?:birth chart|natal chart|rasi chart|r[aā]śi)(?:['’]s)?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\s+house/ig;
     let m; while((m=re1.exec(sent))) claimed.push(+m[1]);
     while((m=re2.exec(sent))) claimed.push(+m[1]);
+    // re3: a birth-chart LEAD-IN where the planet name sits between the chart phrase and the house
+    //   ("In your birth chart, Rahu occupies the 4th house"). Only claimed when NO divisional-chart
+    //   word appears anywhere between the birth phrase and the house, so a "…in the D4 it sits in the
+    //   4th house" clause after the same birth mention never ties a D4 house to the birth chart.
+    const bm = /\b(?:birth chart|natal chart|natal|rasi chart|d1)\b/i.exec(sent);
+    if(bm){
+      const after = sent.slice(bm.index);
+      const hm = /\b(?:sits?|occupies|occupied|is\s+placed|placed|is\s+positioned|positioned|is|lies|falls)\b[^.]*?\b(?:the\s+|your\s+)?(\d{1,2})(?:st|nd|rd|th)\s+house/i.exec(after);
+      if(hm){ const spanToHouse = after.slice(0, hm.index + hm[0].length);
+        if(!DIVIS.test(spanToHouse)) claimed.push(+hm[1]); }
+    }
     for(const c of claimed){
       // if the SAME house number is also validly tied to a divisional chart in this sentence, the
       // birth-chart tie is the one we checked; a mismatch is still a real D1 error, so flag it.
