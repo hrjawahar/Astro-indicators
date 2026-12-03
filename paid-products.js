@@ -124,6 +124,26 @@
   function nakOfPlacement(a){ if(!a||a.sign==null||a.degInSign==null) return ""; const si=_SIGN_SEQ.indexOf(a.sign); if(si<0) return ""; const lon=si*30+(+a.degInSign||0); return _NAK27[Math.floor(lon/(360/27))%27]||""; }
   function degNakStr(a){ if(!a||a.degInSign==null) return ""; const nk=nakOfPlacement(a); const d=(+a.degInSign).toFixed(1).replace(/\.0$/,""); return d+"°"+(nk?" "+nk:""); }
   function esc(s){ const d=document.createElement("div"); d.textContent=String(s??""); return d.innerHTML; }
+  // Page-1 Chart Identity: Lagna · Rashi · Nakshatra · Active phase — all from existing facts.
+  function chartIdentityParts(facts){
+    if(!facts||!facts.d1) return null;
+    const moon = facts.d1.placements && facts.d1.placements.Moon;
+    const dt = facts.dashaTiming || {};
+    let phase=null;
+    if(dt.current && dt.current.lord){ const ad=dt.currentAD&&dt.currentAD.ad; const until=dt.currentAD&&dt.currentAD.until;
+      phase = dt.current.lord + (ad?("–"+ad):"") + (until?(" until "+until):""); }
+    const items=[];
+    if(facts.d1.lagnaSign) items.push(["Ascendant (Lagna)", facts.d1.lagnaSign]);
+    if(moon&&moon.sign) items.push(["Moon Sign (Rashi)", moon.sign]);
+    if(moon&&nakOfPlacement(moon)) items.push(["Birth Star", nakOfPlacement(moon)]);
+    if(phase) items.push(["Current Phase", phase]);
+    return items.length ? items : null;
+  }
+  function chartIdentityHtml(facts){
+    const items = chartIdentityParts(facts); if(!items) return "";
+    const pills = items.map(([k,v])=>`<span style="white-space:nowrap"><span style="color:#8a6d1f;font-weight:700">${esc(k)}:</span> ${esc(v)}</span>`).join(' <span style="color:#d8c38a">·</span> ');
+    return `<div style="background:#fdf8ec;border:1px solid #e6d49f;border-radius:999px;padding:7px 16px;margin:10px auto 4px;font-size:.8rem;line-height:1.8;text-align:center;display:inline-block">${pills}</div>`;
+  }
   function price(key, fallback){ return (window.APP_CONFIG?.prices?.[key]) ?? fallback; }
   // Referral & Reward: the buyer's friendly Client ID (from referral-ui.js).
   // Falls back to deriving it from AI_chartId directly, so it works even if
@@ -165,7 +185,7 @@
   // ── Word (.doc) export: HTML-as-doc, opens in Word/Google Docs, editable for
   //    translation. Zero dependencies. ──
   function esc4doc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-  function exportWordDoc(fileBase, title, subtitle, sections, chartTableHtml){
+  function exportWordDoc(fileBase, title, subtitle, sections, chartTableHtml, identityHtml){
     try{
       const f0 = (window.currentData && window.currentData.form) || {};
       const cc = clientCode();
@@ -206,7 +226,7 @@
         flushWhy(); flushUl();
         return `<h2 style="color:#b0821f;margin:18px 0 8px">${esc4doc(sec.heading||"")}</h2>${paras}`;
       }).join("");
-      const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc4doc(title)}</title></head><body style="font-family:Calibri,Arial,sans-serif;color:#282828;font-size:11pt"><div style="text-align:center;margin-bottom:6px"><span style="color:#c9a84c;font-size:20pt;font-weight:bold">AstroIndicators</span></div><h1 style="text-align:center;margin:2px 0">${esc4doc(title)}</h1>${subtitle?`<p style="text-align:center;color:#666;margin:2px 0">${esc4doc(subtitle)}</p>`:""}<p style="text-align:center;color:#666;font-size:9pt">${esc4doc(fmtDOB(f0.dob,f0.tob)||"")} \u00b7 ${esc4doc(f0.place||"")}${cc?" \u00b7 Client ID "+esc4doc(cc):""}</p><hr style="border:none;border-top:1px solid #c9a84c">${noteHtml}${chartTableHtml||""}${bodyHtml}<hr style="border:none;border-top:1px solid #ddd;margin-top:24px"><p style="font-size:8pt;color:#888;font-style:italic">${esc4doc(SC("wordDisc","This report is educational and self-reflective, offering indicative astrological insight, not professional advice or a guarantee of outcomes. Health-related content is not medical advice."))} \u00a9 2026 AstroIndicators \u00b7 astroindicators.com</p></body></html>`;
+      const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc4doc(title)}</title></head><body style="font-family:Calibri,Arial,sans-serif;color:#282828;font-size:11pt"><div style="text-align:center;margin-bottom:6px"><span style="color:#c9a84c;font-size:20pt;font-weight:bold">AstroIndicators</span></div><h1 style="text-align:center;margin:2px 0">${esc4doc(title)}</h1>${subtitle?`<p style="text-align:center;color:#666;margin:2px 0">${esc4doc(subtitle)}</p>`:""}<p style="text-align:center;color:#666;font-size:9pt">${esc4doc(fmtDOB(f0.dob,f0.tob)||"")} \u00b7 ${esc4doc(f0.place||"")}${cc?" \u00b7 Client ID "+esc4doc(cc):""}</p>${identityHtml?`<p style="text-align:center;margin:8px 0">${identityHtml}</p>`:""}<hr style="border:none;border-top:1px solid #c9a84c">${noteHtml}${chartTableHtml||""}${bodyHtml}<hr style="border:none;border-top:1px solid #ddd;margin-top:24px"><p style="font-size:8pt;color:#888;font-style:italic">${esc4doc(SC("wordDisc","This report is educational and self-reflective, offering indicative astrological insight, not professional advice or a guarantee of outcomes. Health-related content is not medical advice."))} \u00a9 2026 AstroIndicators \u00b7 astroindicators.com</p></body></html>`;
       // Real .docx (not HTML-renamed-.doc): opens correctly on phones and in Google Translate \u2192 Documents.
       window.AI_DOCX.downloadHTML(doc, fileBase + ".docx");
     }catch(e){ alert("Sorry \u2014 the Word file could not be generated. Please try the PDF instead."); }
@@ -1497,6 +1517,7 @@
 
   function domainSectionsToPages(domainKey, sections) {
     const f0 = (window.currentData && window.currentData.form) || {};
+    const _idf = (window.currentData && window.currentData.analysis && window.currentData.analysis.domainFacts && window.currentData.analysis.domainFacts[domainKey]) || null;
     const title = (DOMAIN_LABELS[domainKey]||"Domain") + " Blueprint";
     const P = [];
     // Cover
@@ -1507,6 +1528,7 @@
       <h1>${esc(SC("title",title))}</h1>
       <div class="cover-sub">${esc(SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")))}</div>
       <div class="cover-meta" style="margin-top:14px;opacity:.85">${esc(fmtDOB(f0.dob,f0.tob)||"")} · ${esc(f0.place||"")}</div>
+      ${chartIdentityHtml(_idf)}
       </div></div>`);
     // Birth details
     const _cc = clientCode();
@@ -1671,7 +1693,7 @@
     if (domainKey !== "exempted") {
       wireDownloadDropdown(
         ()=>exportDomainPDF(domainKey, enSecs),   // PDF stays English (jsPDF can't render Indic script)
-        ()=>exportWordDoc("AstroIndicators_"+domainKey+(_reportLang!=="EN"?"_"+_reportLang:"")+"_"+((clientCode()||"report").replace(/[^a-z0-9]/gi,"_")), SC("title",(DOMAIN_LABELS[domainKey]||"Domain")+" Blueprint"), SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")), sections, domainChartTableHtml(domainKey))
+        ()=>exportWordDoc("AstroIndicators_"+domainKey+(_reportLang!=="EN"?"_"+_reportLang:"")+"_"+((clientCode()||"report").replace(/[^a-z0-9]/gi,"_")), SC("title",(DOMAIN_LABELS[domainKey]||"Domain")+" Blueprint"), SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")), sections, domainChartTableHtml(domainKey), chartIdentityHtml((window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null))
       );
       wireLangSelect(host, domainKey);
     }
@@ -1838,7 +1860,21 @@
       doc.text("Vedic reading · Lahiri Ayanamsha", W/2, y, {align:"center"}); y+=16;
       doc.setFontSize(10); doc.setTextColor(...INK);
       doc.text((fmtDOB(f0.dob,f0.tob)||""), W/2, y, {align:"center"}); y+=14;
-      if (f0.place){ doc.setTextColor(...MUTE); doc.text(String(f0.place), W/2, y, {align:"center"}); y+=18; } else { y+=4; }
+      if (f0.place){ doc.setTextColor(...MUTE); doc.text(String(f0.place), W/2, y, {align:"center"}); y+=16; } else { y+=4; }
+      // ── Chart Identity strip (Lagna · Rashi · Nakshatra · Active phase) ───────
+      (function(){
+        const idf=(window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null;
+        const parts = idf ? chartIdentityParts(idf) : null; if(!parts) return;
+        const txt = parts.map(([k,v])=>k+": "+v).join("    ·    ");
+        doc.setFont("helvetica","normal"); doc.setFontSize(8.5);
+        const lines = doc.splitTextToSize(txt, CW-40);
+        const bh = 9 + lines.length*11;
+        doc.setFillColor(253,248,236); doc.setDrawColor(230,212,159); doc.setLineWidth(0.5);
+        doc.roundedRect(M+16, y, CW-32, bh, 6,6, "FD");
+        let ly=y+13; doc.setTextColor(120,96,52);
+        lines.forEach(l=>{ doc.text(l, W/2, ly, {align:"center"}); ly+=11; });
+        y += bh + 10;
+      })();
       doc.setDrawColor(...GOLD); doc.setLineWidth(1); doc.line(M,y,W-M,y); y+=20;
       // ── how-to-read note box (gold accent bar) ───────────────────────────────
       (function(){

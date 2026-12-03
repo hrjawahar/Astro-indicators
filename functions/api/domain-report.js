@@ -776,13 +776,14 @@ function buildDomainQA(domainKey, facts){
       });
       // Q3 — birthplace vs relocation
       const reloc = !!md.relocating || hc.mode==="relocating";
+      const _homeMode = ({anchored:"the home-ruler keeps you rooted", "asset-building":"the home-ruler builds through property and assets", relocating:"the home-ruler leans outward, away from the birthplace", boundary:"the home-ruler asks for firm boundaries at home", steady:"the home-ruler runs steady"})[hc.mode] || "the home-ruler runs steady";
       items.push({
         q: "Am I better settling near my birthplace, or relocating?",
         verdict: reloc ? "Yes — relocating away from your birthplace is favoured"
                : (hc.mode==="anchored"||hc.mode==="asset-building") ? "Home-anchored — your roots serve you well"
                : "Mixed — both can work; let circumstances guide the choice",
         tipFacts: [hc.note, reloc?"a home built away from the hometown is natural growth here, not a loss":"staying rooted gives you your steadiest, most supported base"].filter(Boolean),
-        basis: ["home-ruler channels as '"+(hc.mode||"steady")+"'", (reloc?"movable / outward-pull emphasis":"rooted emphasis")].join(" · ")
+        basis: [_homeMode, (reloc?"an outward, movable pull":"a rooted emphasis")].join(" · ")
       });
     }
     else if(domainKey === "self"){
@@ -829,7 +830,7 @@ function buildDomainQA(domainKey, facts){
       items.push({ q:"Do my siblings and peers support my rise, or is there friction?",
         verdict: em.mode==="support"?"Supported — allies and peers back you" : em.mode==="forged"?"Friction early — it forges your independence" : "Mixed — some ventures solo, some lifted by allies",
         tipFacts:[em.note, "name where support comes from and where to expect friction, with one step"].filter(Boolean),
-        basis:["effort mode: "+(em.mode||"mixed")] });
+        basis:[({support:"allies and peers tend to back you",forged:"early friction forges your independence"}[em.mode]||"a mix of solo effort and support")] });
       items.push({ q:"How does my own courage and initiative build over time?", verdict:DERIVE,
         tipFacts:[mdr.note, "frame it as a strength to channel, with one concrete way to apply it"].filter(Boolean),
         basis:["Mars (drive): "+(mdr.grade||"steady")] });
@@ -917,7 +918,7 @@ function buildDomainQA(domainKey, facts){
       items.push({ q:"Do I hold on to money, or does it leak through unexpected expenses?",
         verdict: ret.mode==="high-income-leakage"?"It can leak — plug the gaps" : ret.mode==="slow-build-retention"?"It holds and compounds with discipline" : "Reasonably balanced",
         tipFacts:[ret.note, "one concrete saving / retention habit"].filter(Boolean),
-        basis:["retention: "+(ret.mode||"balanced")] });
+        basis:[({"high-income-leakage":"money tends to flow out faster than it is held","slow-build-retention":"money holds and compounds with discipline"}[ret.mode]||"money is reasonably balanced")] });
       items.push({ q:"When are my financial growth windows, and when should I be cautious?", verdict: winVerdict || "Timed — growth and caution phases are both marked",
         tipFacts:["give the prime wealth window(s) and any caution phase", WIN_TIP].filter(Boolean),
         basis:"the wealth-lords' dasha periods" });
@@ -947,7 +948,7 @@ function buildDomainQA(domainKey, facts){
       items.push({ q:"Long-term settlement abroad, or short-term travel and overseas work?",
         verdict: sm==="permanent"?"Yes — permanent settlement abroad is genuinely supported" : sm==="permanent-leaning"?"Leaning yes — settling abroad is supported; permanence rests on choices" : sm==="remote-temporary"?"Spells abroad and cross-border work, more than a permanent move" : (sm==="home-anchored"||sm==="home-based")?"Home-anchored — foreign links stay opportunistic" : "Mixed — foreign links are real but not a forced move",
         tipFacts:[fd.settlementStatement||fd.remoteNote||null, "one grounded note on what the foreign connection looks like in practice"].filter(Boolean),
-        basis:["settlement mode: "+(sm||"home-based")] });
+        basis:[({permanent:"a permanent-settlement signal abroad","permanent-leaning":"a lean toward settling abroad","remote-temporary":"spells abroad rather than a permanent move","home-anchored":"foreign links stay opportunistic","home-based":"foreign links stay opportunistic"}[sm]||"foreign links are real but not a forced move")] });
       items.push({ q:"Are my moves driven mainly by career, study, or peace of mind?",
         verdict: purpose==="career"?"Mainly career and work" : purpose==="higher education"?"Mainly study and higher learning" : purpose==="marriage/partnership"?"Through partnership and relationships" : DERIVE,
         tipFacts:[purpose?("the chart points to "+purpose+" as the main driver"):null, "name the driver and one practical implication"].filter(Boolean),
