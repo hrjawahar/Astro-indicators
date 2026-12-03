@@ -213,7 +213,7 @@
   // ── Word (.doc) export: HTML-as-doc, opens in Word/Google Docs, editable for
   //    translation. Zero dependencies. ──
   function esc4doc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
-  function exportWordDoc(fileBase, title, subtitle, sections, chartTableHtml, identityHtml){
+  function exportWordDoc(fileBase, title, subtitle, sections, chartTableHtml, identityHtml, docFacts){
     try{
       const f0 = (window.currentData && window.currentData.form) || {};
       const cc = clientCode();
@@ -245,6 +245,7 @@
         lines.forEach(p=>{
           const TLm=p.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
           if(TLm){ flushWhy(); flushUl(); paras += TLW(TLm[1]); }
+          else if(/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += dashaTableHtml(docFacts); }
           else if(p.indexOf("» ")===0){ flushUl(); whyBuf.push(mkw(p.slice(2))); }
           else if(p.indexOf("### ")===0){ flushWhy(); flushUl(); paras += `<p style="margin:12px 0 4px;font-weight:bold;color:#b0821f;font-size:12pt">${mkw(p.slice(4))}</p>`; }
           else if(p.indexOf("- ")===0){ flushWhy(); ulBuf.push(mkw(p.slice(2))); }
@@ -679,7 +680,7 @@
     if (!cells) return "";
     return `<div style="margin:14px 0;border:1px solid #e7d49e;border-radius:10px;overflow:hidden;display:flex;flex-wrap:wrap;break-inside:avoid;page-break-inside:avoid">${cells}</div>`;
   }
-  function reportBodyHtml(chunk) {
+  function reportBodyHtml(chunk, facts) {
     const paras = normalizeMarks(chunk).split(/\n{2,}|\n/).map(x=>x.trim()).filter(Boolean);
     const mk = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\*/g, "");
     let bodyHtml = "", techBuf = [], ulBuf = [];
@@ -699,6 +700,7 @@
     paras.forEach(p => {
       const TL = p.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
       if (TL) { flushWhy(); flushUl(); bodyHtml += timelineBarHtml(TL[1]); return; }
+      if (/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += dashaTableHtml(facts); return; }
       if (p.indexOf("» ") === 0) { flushUl(); techBuf.push(mk(p.slice(2))); }
       else if (p.indexOf("### ") === 0) { flushWhy(); flushUl(); const sh = splitHeading(p.slice(4)); bodyHtml += `<div style="font-weight:700;color:#5A4410;font-size:1.05em;margin:14px 0 4px">${mk(sh.head)}</div>`; if (sh.rest) bodyHtml += `<p style="margin:6px 0">${mk(sh.rest)}</p>`; }
       else if (p.indexOf("- ") === 0) { flushWhy(); ulBuf.push(mk(p.slice(2))); }
@@ -1020,6 +1022,36 @@
           });
           y += bandH + 8; continue;
         }
+      }
+      if (/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(pg.replace(/^\s*[-•]\s*/,""))){
+        const dtf=(window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null;
+        const rows=dashaTableRows(dtf);
+        if(rows.length>=2){
+          const cTf=M+4, cPh=M+120, cTh=M+212, cMe=M+306, meW=(W-M)-cMe-4;
+          y+=4; kbreak(22);
+          doc.setFillColor(243,238,225); doc.rect(M, y, CW, 15, "F");
+          doc.setFont("helvetica","bold"); doc.setTextColor(...WHYLBL); doc.setFontSize(7.5);
+          doc.text("Timeframe",cTf+4,y+10); doc.text("Phase",cPh,y+10); doc.text("Theme",cTh,y+10); doc.text("What it means",cMe,y+10);
+          y+=15; doc.setFontSize(size-2.5);
+          rows.forEach(r=>{
+            const act=r.status==="active";
+            const meLines=doc.splitTextToSize(String(r.meaning||""), meW);
+            const rh=Math.max(14, 5+meLines.length*8);
+            kbreak(rh+2);
+            if(act){ doc.setFillColor(253,248,236); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(200,157,60); doc.rect(M, y, 3, rh, "F"); }
+            else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
+            const ty=y+9;
+            doc.setFont("helvetica",act?"bold":"normal"); doc.setTextColor(...(act?[138,109,31]:INK)); doc.setFontSize(size-2.5);
+            doc.text((act?"◀ NOW  ":(r.status==="future"?"▸ ":""))+String(r.years||""), cTf+4, ty);
+            doc.setFont("helvetica","normal");
+            doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
+            doc.setTextColor(...MUTE); doc.text(String(r.theme||""), cTh, ty);
+            doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
+            y+=rh;
+          });
+          y+=10;
+        }
+        continue;
       }
       if (pg.indexOf("» ")===0){
         const whyLines=[]; let k=pi; doc.setFontSize(size-1.5);
@@ -1434,7 +1466,7 @@
       const many=chunks.length>1;
       chunks.forEach((chunk,ci)=>{
         const hh = ci===0?heading:heading+(many?" <span style=\"opacity:.55;font-size:.75em\">(continued)</span>":"");
-        const bodyHtml = reportBodyHtml(chunk);
+        const bodyHtml = reportBodyHtml(chunk, (window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[item._domain])||null);
         P.push(`<div class="pg"><div class="kick">${esc(DOMAIN_LABELS[item._domain]||"")}</div><div class="rule"></div>
           <h2>${hh}</h2><div class="bd">${bodyHtml}</div>
           <span class="pnum">${n++}</span></div>`);
@@ -1599,7 +1631,7 @@
       const many = chunks.length > 1;
       chunks.forEach((chunk, ci) => {
         const contHead = ci===0 ? heading : heading + (many ? " <span style=\"opacity:.55;font-size:.75em\">(continued)</span>" : "");
-        const bodyHtml = reportBodyHtml(chunk);
+        const bodyHtml = reportBodyHtml(chunk, _idf);
         P.push(`<div class="pg"><div class="kick">${esc(title)}</div><div class="rule"></div>
           <h2>${contHead}</h2>
           <div class="bd">${bodyHtml}</div>
@@ -1721,7 +1753,7 @@
     if (domainKey !== "exempted") {
       wireDownloadDropdown(
         ()=>exportDomainPDF(domainKey, enSecs),   // PDF stays English (jsPDF can't render Indic script)
-        ()=>exportWordDoc("AstroIndicators_"+domainKey+(_reportLang!=="EN"?"_"+_reportLang:"")+"_"+((clientCode()||"report").replace(/[^a-z0-9]/gi,"_")), SC("title",(DOMAIN_LABELS[domainKey]||"Domain")+" Blueprint"), SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")), sections, domainChartTableHtml(domainKey), chartIdentityHtml((window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null))
+        ()=>exportWordDoc("AstroIndicators_"+domainKey+(_reportLang!=="EN"?"_"+_reportLang:"")+"_"+((clientCode()||"report").replace(/[^a-z0-9]/gi,"_")), SC("title",(DOMAIN_LABELS[domainKey]||"Domain")+" Blueprint"), SC("coverSub","A Vedic reading of your "+(DOMAIN_LABELS[domainKey]||"")), sections, domainChartTableHtml(domainKey), chartIdentityHtml((window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null), (window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null)
       );
       wireLangSelect(host, domainKey);
     }
