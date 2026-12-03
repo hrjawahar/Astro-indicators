@@ -280,6 +280,16 @@ function checkClientSensitive(text, domainKey, out){
   if(m) push("a medical/clinical intimacy claim appeared — keep intimacy strictly psychological and energetic", m[0]);
   m = text.match(/\b(sex drive|intercourse|orgasm|arousal|genital\w*)\b/i);
   if(m) push("an explicit term appeared — use tasteful 'physical closeness / warmth / vitality' language", m[0]);
+  // Internal / practitioner vocabulary that must never reach the paid reader (it is legitimate ONLY
+  // in the owner edition). Address the reader as 'you' and name the signal in plain words.
+  m = text.match(/\bfor the (?:consulting )?astrologer\b/i)
+   || text.match(/\bowner[- ]sensitive\b/i)
+   || text.match(/\bconvergence \(engine\)/i)
+   || text.match(/\bengine convergence\b/i)
+   || text.match(/\bnote for the astrologer\b/i)
+   || text.match(/\bthe astrologer (?:should|can|may|might|could)\b/i)
+   || text.match(/\bin consultation\b/i);
+  if(m) push("internal/practitioner vocabulary reached the paid reader — this is owner-only framing; address the reader directly as 'you' and name the signal in plain language, never 'for the astrologer', 'owner-sensitive', 'in consultation' or 'convergence (engine)'", m[0]);
   if(domainKey==="marriage"){
     m = text.match(/\b(affair|infidelity|unfaithful|cheating)\b/i);
     if(m) push("an affair/infidelity term appeared in the paid edition — reframe as a 'boundaries & novelty' watch-point, never name it", m[0]);
@@ -371,10 +381,56 @@ function checkForeignSafety(text, out){
   if(m) push("a health/mortality statement about a parent appeared in the foreign reading — forbidden; the parent-distance note is only practical caregiver PLANNING (visits, calls, medical/financial rhythms), never a prediction about their health or life", m[0]);
 }
 
+// ── PLACEMENT guard (ALL editions) — the single source of truth for a planet's BIRTH-CHART (D1)
+// house is facts.d1.placements. The writer must never assert a D1/natal house that contradicts it,
+// and never merge a planet's D1 position with its divisional-chart (D4/D9/D10) position (the exact
+// "Rahu in the 4th in both the birth chart and the D4" hallucination). Precision over recall: only
+// a sentence that (a) references the birth chart / natal / D1, (b) names EXACTLY ONE planet (so the
+// house is unambiguously that planet's), and (c) ties a house number to the birth-chart phrase, is
+// checked — so legitimate "7th in the birth chart, 4th in the D4" sentences never false-trigger.
+function _ord(n){ const s=["th","st","nd","rd"],v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); }
+function checkPlacement(text, facts, out){
+  const plc = facts && facts.d1 && facts.d1.placements; if(!plc) return;
+  const PLANETS = ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
+  const BIRTH = /\b(birth chart|natal chart|natal|rasi chart|r[aā]śi|d1\b)\b/i;
+  const DIVIS = /\b(d4\b|d9\b|d10\b|d12\b|navamsha|navamsa|chaturthamsha|dashamsha|dwadashamsha|residence chart|marriage chart|career chart)\b/i;
+  const sentences = String(text).split(/(?<=[.!?])\s+/);
+  const flagged = new Set();
+  for(const sent of sentences){
+    if(!BIRTH.test(sent)) continue;
+    const named = PLANETS.filter(p => new RegExp("\\b"+p+"\\b").test(sent));
+    if(named.length!==1) continue;                 // unambiguous attribution only
+    const p = named[0]; if(flagged.has(p)) continue;
+    const pl = plc[p]; if(!pl || pl.house==null) continue;
+    const trueH = pl.house;
+    // house numbers tied (either order, short window) to a BIRTH-chart phrase — not a divisional one
+    const claimed = [];
+    // "<N>th house in/of [both|the|your|its] birth chart" — only determiner words may sit between the
+    // house and the chart word, so "4th house in the D4 … birth chart" (a divisional clause) never ties.
+    const re1 = /(\d{1,2})(?:st|nd|rd|th)\s+house\s+(?:in|of)\s+(?:(?:both|the|your|its)\s+)*(?:birth chart|natal chart|natal|rasi chart|r[aā]śi|d1)\b/ig;
+    // "birth chart('s) [the] <N>th house" — a tight possessive, so "birth chart and your 4th house"
+    // (a following D4 clause) does not match.
+    const re2 = /\b(?:birth chart|natal chart|rasi chart|r[aā]śi)(?:['’]s)?\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\s+house/ig;
+    let m; while((m=re1.exec(sent))) claimed.push(+m[1]);
+    while((m=re2.exec(sent))) claimed.push(+m[1]);
+    for(const c of claimed){
+      // if the SAME house number is also validly tied to a divisional chart in this sentence, the
+      // birth-chart tie is the one we checked; a mismatch is still a real D1 error, so flag it.
+      if(c>=1 && c<=12 && c!==trueH){
+        out.push({ type:"placement", severity:"critical",
+          detail:p+" is in the "+_ord(trueH)+" house of the birth chart (D1) per the facts, but the prose places "+p+" in the "+_ord(c)+" house of the birth chart. Take every D1/natal house and sign ONLY from the facts, and NEVER merge a planet's birth-chart position with its D4/D9/D10 position.",
+          evidence:(sent.length>130?sent.slice(0,130)+"…":sent.trim()) });
+        flagged.add(p); break;
+      }
+    }
+  }
+}
+
 export function verifyReportFaithfulness(domainKey, facts, sections, audience){
   const text = plainText(sections);
   const lagnaSign = facts && facts.d1 && facts.d1.lagnaSign;
   const out = [];
+  try{ checkPlacement(text, facts, out); }catch(_){}
   try{ checkRenderArtifacts(text, out); }catch(_){}
   try{ if(domainKey==="wealth") checkWealthSafety(text, out); }catch(_){}
   try{ checkLordship(text, lagnaSign, out); }catch(_){}
