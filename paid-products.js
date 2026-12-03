@@ -1861,7 +1861,11 @@
           const tableH = headH + rows.length*rowH;
           kbreak(tableH+6);
           const cP=M+8;
-          const colD1=M+76, colD9=M+196, colVx=M+244, colNote=M+(showVarga?330:244);
+          // Column x-positions rebalanced so the D9 cell (sign + house, e.g. "Sagittarius 11th")
+          // has ~104pt of room before the next column — the old 48pt gap let long D9 values run
+          // straight into the D4 / Note column ("Capricorn 12thTaurus 6th"). Holds for both the
+          // 4-column (no varga) and 5-column (with varga) layouts within the A4 usable width.
+          const colD1=M+70, colD9=M+172, colVx=M+276, colNote=M+(showVarga?380:276);
           const x0=M, x1=W-M, yTop=y;
           // header band
           doc.setFillColor(...TBLHEAD); doc.rect(x0, y, x1-x0, headH, "F");
