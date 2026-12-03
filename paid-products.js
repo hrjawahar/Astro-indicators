@@ -144,6 +144,34 @@
     const pills = items.map(([k,v])=>`<span style="white-space:nowrap"><span style="color:#8a6d1f;font-weight:700">${esc(k)}:</span> ${esc(v)}</span>`).join(' <span style="color:#d8c38a">·</span> ');
     return `<div style="background:#fdf8ec;border:1px solid #e6d49f;border-radius:999px;padding:7px 16px;margin:10px auto 4px;font-size:.8rem;line-height:1.8;text-align:center;display:inline-block">${pills}</div>`;
   }
+  // Deterministic Past · Present · Future Dasha table, built entirely from facts.dashaTiming.
+  const _DASHA_THEME = {Sun:"Authority & recognition",Moon:"Emotional & family focus",Mars:"Drive & action",Mercury:"Detail & communication",Jupiter:"Expansion & wisdom",Venus:"Comfort & acquisition",Saturn:"Methodical building",Rahu:"Motion & searching",Ketu:"Detachment & simplification"};
+  const _DASHA_MEAN = {Sun:"A phase of visibility, authority and recognition.",Moon:"An emotional, family-centred, care-oriented stretch.",Mars:"An active, decisive, high-drive period.",Mercury:"A phase of detail, paperwork, communication and learning.",Jupiter:"A broadening, wisdom-building phase of support and growth.",Venus:"A phase favouring comfort, acquisition and settling in.",Saturn:"Slow, structured, methodical building — patience rewarded.",Rahu:"A stretch of movement, ambition and unconventional shifts.",Ketu:"A detaching, simplifying, inward-turning phase."};
+  function dashaTableRows(facts){
+    const dt = facts && facts.dashaTiming; if(!dt) return [];
+    const rows=[], th=(p)=>_DASHA_THEME[p]||"", mn=(p)=>_DASHA_MEAN[p]||"";
+    if(dt.lastCompletedMD && dt.lastCompletedMD.lord){ const m=dt.lastCompletedMD;
+      rows.push({ years:m.years||"", phase:m.lord+" major phase", theme:m.theme||th(m.lord), meaning:mn(m.lord), status:"past" }); }
+    if(dt.lastCompletedAD && dt.lastCompletedAD.ad){ const a=dt.lastCompletedAD;
+      rows.push({ years:a.years||"", phase:a.md+"–"+a.ad, theme:a.theme||th(a.ad), meaning:mn(a.ad), status:"past" }); }
+    if(dt.current && dt.current.lord){ const c=dt.current, ca=dt.currentAD||{};
+      rows.push({ years:(ca.years||(ca.until?("until "+ca.until):"")), phase:c.lord+(ca.ad?("–"+ca.ad):""), theme:th(ca.ad||c.lord), meaning:(ca.note||mn(ca.ad||c.lord)), status:"active", until:ca.until||"" }); }
+    const sy=(w)=>{const m=String(w&&w.years||"").match(/(\d{4})/);return m?+m[1]:9999;};
+    (Array.isArray(dt.forwardADs)?dt.forwardADs:[]).filter(w=>w&&w.years&&!w.current).slice().sort((a,b)=>sy(a)-sy(b)).slice(0,3)
+      .forEach(w=>rows.push({ years:w.years, phase:w.md+"–"+w.ad, theme:th(w.ad), meaning:mn(w.ad), status:"future" }));
+    return rows;
+  }
+  function dashaActiveUntil(facts){ const dt=facts&&facts.dashaTiming; return (dt&&dt.currentAD&&dt.currentAD.until)||""; }
+  function dashaTableHtml(facts){
+    const rows = dashaTableRows(facts); if(rows.length<2) return "";
+    const head=`<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Timeframe</th><th style="padding:5px 8px">Phase</th><th style="padding:5px 8px">Theme</th><th style="padding:5px 8px">What it means</th></tr>`;
+    const body=rows.map(r=>{ const act=r.status==="active";
+      const bg=act?"background:#fdf8ec;border-left:3px solid #c89d3c":(r.status==="past"?"background:#faf8f3":"");
+      const lab=act?`<b style="color:#8a6d1f">◀ NOW · </b>`:(r.status==="future"?`<span style="color:#9a8a5a">▸ </span>`:`<span style="color:#b8b0a0">· </span>`);
+      return `<tr style="${bg};font-weight:${act?600:400};border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap">${lab}${esc(r.years)}</td><td style="padding:5px 8px;white-space:nowrap">${esc(r.phase)}</td><td style="padding:5px 8px">${esc(r.theme)}</td><td style="padding:5px 8px">${esc(r.meaning)}</td></tr>`;
+    }).join("");
+    return `<table style="width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.3;margin:8px 0 4px">${head}${body}</table>`;
+  }
   function price(key, fallback){ return (window.APP_CONFIG?.prices?.[key]) ?? fallback; }
   // Referral & Reward: the buyer's friendly Client ID (from referral-ui.js).
   // Falls back to deriving it from AI_chartId directly, so it works even if
