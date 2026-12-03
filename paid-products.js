@@ -468,6 +468,9 @@
     };
   }
 
+  // OWNER-ONLY preview toggle: when true, domain reports are fetched as the CLIENT edition (no
+  // owner key, no shared cache) so the owner can see exactly what a paying customer receives.
+  let _previewAsCustomer = false;
   function renderDomainPicker() {
     const wrap = $("domainPicker"); if (!wrap) return;
     try { var _u = new URLSearchParams(location.search).get("disc"); if (_u && !window._ai_disc) { window._ai_disc = _u.trim().toUpperCase(); window._ai_disc_ok = false; } } catch (e) {}
@@ -531,6 +534,14 @@
     // present in THIS browser; never part of DOMAIN_KEYS, so a public visitor never sees or buys it.
     let _ownerHere=false; try{ _ownerHere = !!(localStorage.getItem("ai_owner_key")||"").trim(); }catch(e){}
     if (_ownerHere) {
+      // Owner-only: "Preview as customer" switch. When ON, opening any domain below renders the
+      // CLIENT edition (no owner key, no cache) — exactly what a paying customer sees.
+      const tgl = document.createElement("label");
+      tgl.style.cssText = "display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:9px 13px;border:1px solid #c9a84c;border-radius:9px;background:rgba(201,168,76,.09);font-size:13px;line-height:1.4;cursor:pointer";
+      tgl.innerHTML = `<input type="checkbox" id="aiAsCustomer" ${_previewAsCustomer?"checked":""} style="width:16px;height:16px;flex:0 0 auto"> <span><b>Preview as customer edition</b> — then open any domain below to see exactly what a paying customer receives (owner-only strands removed, trimmed length). Owner only; turn off to return to the full owner edition.</span>`;
+      wrap.insertBefore(tgl, wrap.firstChild);
+      const _cb = tgl.querySelector("#aiAsCustomer");
+      if (_cb) _cb.onchange = () => { _previewAsCustomer = _cb.checked; };
       const exCard = document.createElement("div");
       exCard.className = "icc-pick";
       exCard.setAttribute("data-domain","exempted");
@@ -790,7 +801,7 @@
     const once = async () => {
       const headers = { "Content-Type": "application/json" };
       let body = payload;
-      if (_ownerKey) {
+      if (_ownerKey && !_previewAsCustomer) {
         headers["X-Owner-Key"] = _ownerKey;
         if (/\/api\/domain-report\b/.test(url)) body = Object.assign({}, payload, { audience: "owner" });
       }
@@ -1090,7 +1101,7 @@
       const item = DOMAIN_ITEM(domainKey);
       // EXEMPTED is owner-only and view-only: never read from or written to the server cache — it is
       // always regenerated fresh in the owner's session and never persisted (the requested safety net).
-      const _noCache = (domainKey === "exempted");
+      const _noCache = (domainKey === "exempted") || _previewAsCustomer;
       const cached = _noCache ? null : await srv({ action:"fetch", chartId: cid, item, lang:"en" });
       let sections = cached && cached.sections;
       let freshlyGenerated = false;
