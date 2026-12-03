@@ -167,7 +167,14 @@
         <p style="margin:0 0 8px;font-weight:bold;color:#8a6d1f">${esc4doc(SC("readTitle",READ_NOTE_TITLE))} <span style="color:#c0392b">${esc4doc(SC("readTag",READ_NOTE_TAG))}</span></p>
         <p style="margin:0 0 8px;font-weight:bold;color:#8a6d1f;font-size:10.5pt">${esc4doc(SC("readOpener",READ_NOTE_OPENER))}</p>
         ${SC("fullLines",READ_NOTE_LINES).map(l=>`<p style="margin:0 0 7px;line-height:1.45;font-size:10.5pt">${esc4doc(l)}</p>`).join("")}
-      </div>`;
+      </div>
+      <table style="width:100%;border-collapse:separate;border-spacing:6px;margin:4px 0 14px"><tr>${
+        [["1","Snapshot","Your strengths, watch-points & inner blueprint"],
+         ["2","Life Arc","How this area shifts, first half to second"],
+         ["3","Timing","Past turns, now, and your prime future windows"],
+         ["4","Act & Proof","What you can change, and the chart sheet"]].map(s=>
+         `<td valign="top" style="width:25%;background:#fdf9ef;border:1px solid #ecdcac;padding:8px 10px;text-align:center"><p style="margin:0;font-weight:bold;color:#b0821f;font-size:10pt">${s[0]} · ${esc4doc(s[1])}</p><p style="margin:4px 0 0;color:#6a6a6a;font-size:9pt;line-height:1.35">${esc4doc(s[2])}</p></td>`).join("")
+      }</tr></table>`;
       const bodyHtml = (sections||[]).map(sec=>{
         if(sec._divider){ return `<h1 style="color:#8a6d1f;border-bottom:2px solid #c9a84c;padding-bottom:4px;margin-top:28px">${esc4doc(sec.heading||"")}</h1>`; }
         const mkw = (s)=>esc4doc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\*/g,"");
@@ -1843,6 +1850,28 @@
         doc.setTextColor(...NOTETAG); doc.text(READ_NOTE_TAG, M+padX+tw, ny); ny+=18;
         for(const ln of noteLines){ if(ln.t){ doc.setFont("helvetica",ln.b?"bold":"normal"); doc.setTextColor(...(ln.b?NOTETTL:[82,78,70])); doc.setFontSize(9.5); doc.text(ln.t, M+padX, ny); } ny+=lhN; }
         y += boxH + 16;
+      })();
+      // ── 4-step reader roadmap band (mirrors the flipbook roadmap) ─────────────
+      (function(){
+        const steps=[["1","Snapshot","Your strengths, watch-points & inner blueprint"],
+                     ["2","Life Arc","How this area shifts, first half to second"],
+                     ["3","Timing","Past turns, now, and your prime future windows"],
+                     ["4","Act & Proof","What you can change, and the chart sheet"]];
+        const gap=7, n=steps.length, cw=(CW-gap*(n-1))/n;
+        doc.setFontSize(8);
+        const descLines=steps.map(s=>doc.splitTextToSize(s[2], cw-12));
+        const maxL=Math.max(1,...descLines.map(d=>d.length));
+        const bh=30 + maxL*9;
+        if(y+bh>FOOT) newPage();
+        steps.forEach((s,i)=>{ const cx=M+i*(cw+gap);
+          doc.setFillColor(253,249,239); doc.setDrawColor(236,220,172); doc.setLineWidth(0.5);
+          doc.roundedRect(cx,y,cw,bh,4,4,"FD");
+          doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(176,130,31);
+          doc.text(s[0]+" · "+s[1], cx+cw/2, y+15, {align:"center"});
+          doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(106,106,106);
+          let dy=y+26; (descLines[i]||[]).forEach(dl=>{ doc.text(dl, cx+cw/2, dy, {align:"center"}); dy+=9; });
+        });
+        y += bh + 18;
       })();
       // Comparison table renderer (called AFTER the first/context section)
       const drawComparison = () => {
