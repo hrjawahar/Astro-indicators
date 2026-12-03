@@ -453,11 +453,24 @@ function checkQA(text, out){
   }
 }
 
-export function verifyReportFaithfulness(domainKey, facts, sections, audience){
+// Verdict-consistency gatekeeper: each deterministic Q&A verdict (the engine's honest answer) must
+// appear verbatim in the report — if one is missing, the model silently altered/upgraded it.
+function checkQAVerdicts(text, verdicts, out){
+  if(!Array.isArray(verdicts) || !verdicts.length) return;
+  const norm = (s)=> String(s).toLowerCase().replace(/[–—]/g,"-").replace(/[^a-z0-9]+/g," ").trim();
+  const T = norm(text);
+  for(const v of verdicts){ const nv = norm(v); if(nv.length < 6) continue;
+    if(T.indexOf(nv) === -1)
+      out.push({ type:"qa-verdict", severity:"critical", detail:"A Q&A verdict was changed from the engine's honest answer. Reproduce it EXACTLY as given: \""+v+"\" — do not reword, soften or upgrade it.", evidence:v });
+  }
+}
+
+export function verifyReportFaithfulness(domainKey, facts, sections, audience, qaVerdicts){
   const text = plainText(sections);
   const lagnaSign = facts && facts.d1 && facts.d1.lagnaSign;
   const out = [];
   try{ checkQA(text, out); }catch(_){}
+  try{ checkQAVerdicts(text, qaVerdicts, out); }catch(_){}
   try{ checkPlacement(text, facts, out); }catch(_){}
   try{ checkRenderArtifacts(text, out); }catch(_){}
   try{ if(domainKey==="wealth") checkWealthSafety(text, out); }catch(_){}
