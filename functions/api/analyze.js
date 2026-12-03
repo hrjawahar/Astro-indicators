@@ -6409,7 +6409,13 @@ function buildDomainFacts(domainKey, d1Degrees, d1LagnaSign, d9Houses, d9LagnaSi
   // cautions as future; self/siblings/mother are unchanged (active from childhood).
   const AGE_SENSITIVE = { marriage:21, career:21, children:21 };
   let currentAge = null;
-  try { const b=new Date(birthDate); if(!isNaN(b.getTime())) currentAge = Math.floor((Date.now()-b)/(365.25*24*3600*1000)); } catch(_){}
+  // Exact, birthday-aware integer age (the 365.25-day division drifted by ±1 near a birthday, which
+  // surfaced as an off-by-one like "at 49" before the 49th birthday). Display age for AGE-AWARE FRAMING.
+  try { const b=new Date(birthDate); if(!isNaN(b.getTime())){ const n=new Date();
+    let a=n.getUTCFullYear()-b.getUTCFullYear();
+    const mo=n.getUTCMonth()-b.getUTCMonth();
+    if(mo<0 || (mo===0 && n.getUTCDate()<b.getUTCDate())) a--;
+    currentAge=a; } } catch(_){}
   flags.currentAge = currentAge;
   // ── Life-stage weighting (chart + age derived; no intake) ──
   // Foreground the phase the reader is actually in. Changes EMPHASIS/ORDER only — never the
