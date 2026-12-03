@@ -710,6 +710,62 @@ function trimFactsForWriter(facts) {
   } catch (_) { return facts; }
 }
 
+// ── "Your Top Questions Answered" Q&A (presentation-only; reads EXISTING facts/flags, NO engine
+//    change, fully reversible via ENABLE_QA). Each item: { q, verdict (deterministic, honest-graded),
+//    tipFacts (plain phrases the model's micro-tip may draw from), basis (technical, rendered in the
+//    gold '» ' box) }. Verdict + basis are deterministic; only the micro-tip is model-written and is
+//    bound to tipFacts. Returns [] when the domain's signals are absent → the section is omitted.
+//    Age-aware question tense is handled per-domain (marriage/children) using facts.flags.currentAge.
+const ENABLE_QA = true;
+const _ordQA = (n)=>{ const s=["th","st","nd","rd"], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+function buildDomainQA(domainKey, facts){
+  if(!ENABLE_QA) return [];
+  const f = (facts && facts.flags) || {};
+  const items = [];
+  try{
+    if(domainKey === "mother"){
+      const md = f.motherDepth; if(!md) return [];
+      const po = md.propertyOutlook || {}, bk = md.bhumikaraka || {}, hc = md.homeChannel || {};
+      const d4l = md.d1FourthLordInD4 || null;
+      // Q1 — own home + strongest windows
+      const q1v = po.grade==="blessed" ? "Yes — strongly supported"
+                : po.grade==="driven"  ? "Yes — with strong drive (keep home debates cool and paperwork clean)"
+                : "Yes — built steadily through patient effort";
+      items.push({
+        q: "Will I own my own home, and when are the strongest windows?",
+        verdict: q1v,
+        tipFacts: [po.note, md.jupiterGrace?"the home area carries real grace and protection":null,
+                   "name the prime home / property windows EXACTLY as your Timing section gives them (Mon YYYY – Mon YYYY), and one thing to get ready before they open"].filter(Boolean),
+        basis: [(md.jupiterGrace?"Jupiter graces the 4th (home)":null),
+                (bk.house?("Mars, land-significator, in the "+_ordQA(bk.house)+(bk.strong?" — well placed":" — asks patience")):null)].filter(Boolean).join(" · ")
+      });
+      // Q2 — ancestral / inherited property
+      const disputed = (bk.strong===false) || (d4l && d4l.dusthana);
+      items.push({
+        q: "Will I receive ancestral or inherited property — and smoothly?",
+        verdict: disputed ? "Yes — with delays, paperwork or legal care" : "Yes — supported over time",
+        tipFacts: [bk.note,
+                   (d4l && d4l.dusthana)?"in the property chart the home-ruler sits in a difficult house, so a handover tends to need legal due diligence":null,
+                   disputed?"treat self-built property as the stronger, cleaner path; insist on clear title and written agreements before committing":"it is steady, though it still rewards clean paperwork"].filter(Boolean),
+        basis: ["Mars (land) "+(bk.strong?"well placed":"under pressure"),
+                (d4l?("D4 home-ruler "+(d4l.dusthana?"in a difficult house (6/8/12)":"well placed")):null)].filter(Boolean).join(" · ")
+      });
+      // Q3 — birthplace vs relocation
+      const reloc = !!md.relocating || hc.mode==="relocating";
+      items.push({
+        q: "Am I better settling near my birthplace, or relocating?",
+        verdict: reloc ? "Yes — relocating away from your birthplace is favoured"
+               : (hc.mode==="anchored"||hc.mode==="asset-building") ? "Home-anchored — your roots serve you well"
+               : "Mixed — both can work; let circumstances guide the choice",
+        tipFacts: [hc.note, reloc?"a home built away from the hometown is natural growth here, not a loss":"staying rooted gives you your steadiest, most supported base"].filter(Boolean),
+        basis: ["home-ruler channels as '"+(hc.mode||"steady")+"'", (reloc?"movable / outward-pull emphasis":"rooted emphasis")].join(" · ")
+      });
+    }
+    // Other domains: pilot returns [] for now; replicated in a later pass.
+  }catch(_){ return []; }
+  return items.filter(it=>it && it.q && it.verdict);
+}
+
 function buildUserPrompt(domainKey, facts, audience) {
   const owner = (audience === "owner");
   // CLIENT: trim the chart (anti-decode) AND remove owner-only sensitive signals so they can
@@ -773,6 +829,26 @@ function buildUserPrompt(domainKey, facts, audience) {
     "",
   ].join("\n");
 
+  // "Your Top Questions Answered" — the honest, graded Q&A for this domain (both editions).
+  const qaSignals = buildDomainQA(domainKey, facts);
+  const qaBlock = qaSignals.length ? [
+    "══════════ YOUR TOP QUESTIONS ANSWERED — emit as the SECOND section, immediately AFTER the 'At a Glance' board and BEFORE 'Your " + (facts.title || domainKey) + " in Brief' ══════════",
+    "These are the " + qaSignals.length + " real-life questions readers of this domain most want answered up front. Emit a section headed exactly 'Your Top Questions Answered' with ONE short intro line, then render EACH item below, in order, as a compact card using ONLY this three-part structure:",
+    "    ### Q: <the question, verbatim>",
+    "    **<verdict — VERBATIM, do not reword, soften or upgrade it>.** <micro-tip: 1–2 short plain-English sentences, ≤ 40 words, giving the personalised WHY plus ONE concrete action step — drawn ONLY from the facts listed for that item (and, where dates are asked for, the SAME windows your Timing section uses, in 'Mon YYYY – Mon YYYY' form). Bold BOTH the verdict and any dates. NO Sanskrit or chart codes in this line.>",
+    "    » <basis — VERBATIM; this renders in the gold box and is the only place chart/technical terms may appear>",
+    "HARD RULES: (1) reproduce each <verdict> and each '» ' basis line EXACTLY as given — the verdict is the engine's honest, graded answer, so never turn a 'with delays' into a 'strongly supported', and never invent a rosier or bleaker verdict. (2) The micro-tip is PLAIN and jargon-free; every technical term lives in the '» ' basis line. (3) Never add a question that is not listed, and never drop one. (4) These verdicts are computed from the SAME chart facts as the detailed sections, so they must never contradict them. (5) Keep each card tight — three parts, nothing more.",
+    "THE ITEMS (render in this order):",
+    ...qaSignals.map((it, i) => (
+      "[" + (i + 1) + "] Q: " + it.q +
+      "\n    VERDICT (verbatim): " + it.verdict +
+      "\n    MICRO-TIP may draw ONLY from: " + (it.tipFacts || []).join("  |  ") +
+      "\n    BASIS (verbatim, goes in the '» ' box): " + it.basis
+    )),
+    "═════════════════════════════════════════════════════════════════════════════════",
+    "",
+  ].join("\n") : "";
+
   return [
     "Write the '" + (facts.title || domainKey) + "' report for this chart.",
     "Domain focus: " + (facts.focus || domainKey) + ".",
@@ -780,6 +856,7 @@ function buildUserPrompt(domainKey, facts, audience) {
     "",
     ownerBlock,
     clientBlock,
+    qaBlock,
     exemplar,
     "",
     "FACTS PACKET (your only source of astrological truth):",
