@@ -722,6 +722,15 @@ function buildDomainQA(domainKey, facts){
   if(!ENABLE_QA) return [];
   const f = (facts && facts.flags) || {};
   const items = [];
+  // Descriptive questions (self, health) let the model write a short bold answer from the facts;
+  // Yes/No questions carry a deterministic verdict reproduced verbatim.
+  const DERIVE = "(DERIVE: write a short, bold, plain descriptive answer — a phrase, not Yes/No — strictly from the facts below)";
+  const age = (typeof f.currentAge === "number") ? f.currentAge : null;
+  const mstatus = (f.maritalInference && f.maritalInference.status) || "";
+  const isMarried = (mstatus === "married" || mstatus === "likely-married");
+  const reflectMarriage = (age != null && age >= 42) || isMarried || mstatus === "separated_divorced";
+  const minor = !!(f.minorMarriageMode || f.isMinorForDomain);
+  const WIN_TIP = "name the exact window(s) as your Timing section gives them (Mon YYYY – Mon YYYY), bolded, and one thing to do before they open";
   try{
     if(domainKey === "mother"){
       const md = f.motherDepth; if(!md) return [];
@@ -761,9 +770,183 @@ function buildDomainQA(domainKey, facts){
         basis: ["home-ruler channels as '"+(hc.mode||"steady")+"'", (reloc?"movable / outward-pull emphasis":"rooted emphasis")].join(" · ")
       });
     }
-    // Other domains: pilot returns [] for now; replicated in a later pass.
+    else if(domainKey === "self"){
+      const sc = f.selfContext; if(!sc) return [];
+      const dax = sc.dominantAxis || {}, nod = sc.nodalAxis || {}, mat = (sc.maturation && sc.maturation.lagnaLord) || {};
+      const tNotes = (sc.triad || []).map(t=>t && t.note).filter(Boolean);
+      items.push({ q:"What is my core strength — my natural superpower?", verdict:DERIVE,
+        tipFacts:[tNotes[0], dax.note, "name the ONE strength plainly and a concrete way to lean on it"].filter(Boolean),
+        basis:[dax.label||dax.axis||null, (sc.pakaLagna&&sc.pakaLagna.sign)?("Paka Lagna "+sc.pakaLagna.sign):null].filter(Boolean).join(" · ") || "core temperament triad (Lagna, Sun, Moon, Atmakaraka)" });
+      items.push({ q:"What is my biggest blind spot under stress?", verdict:DERIVE,
+        tipFacts:[nod.note, tNotes[1], "frame it as a watch-point with ONE practice — never a flaw or a fixed verdict"].filter(Boolean),
+        basis:[nod.axis?("Rahu–Ketu axis "+nod.axis):null, dax.axis?("dominant axis "+dax.axis):null].filter(Boolean).join(" · ") || "the chart's core polarity" });
+      items.push({ q:"How does my character mature from my 30s into my 40s–50s?", verdict:DERIVE,
+        tipFacts:[mat.note, "anchor it to age (from the late thirties on)"+(age!=null?(" — you are now "+age):"")].filter(Boolean),
+        basis:[mat.dir?("Lagna-lord matures '"+mat.dir+"' (D1→D9)"):null].filter(Boolean).join(" · ") || "the D1→D9 self-maturation shift" });
+    }
+    else if(domainKey === "career"){
+      const compass = f.careerCompass || {};
+      const bl = compass.businessLean || {}, wm = compass.workMode || {}, dis = f.disruptionSignature || compass.disruptions || {};
+      let q1v;
+      if(/strong/i.test(bl.grade||"")) q1v = "Lean toward your own business or enterprise";
+      else if(/mod/i.test(bl.grade||"")) q1v = "A blend — independent practice or a role with real autonomy";
+      else if(wm.lean) q1v = /consult|client|independent/i.test(wm.lean) ? "Independent / client-facing practice suits you" : "A structured, salaried role suits you best";
+      else q1v = "Mixed — both a role and independent work can work";
+      items.push({ q:"Job, independent consulting, or business — what suits my chart?", verdict:q1v,
+        tipFacts:[bl.statement, wm.note||wm.basis, "name the single best-fit mode and one move to test it"].filter(Boolean),
+        basis:[bl.grade?("enterprise lean: "+bl.grade):null, wm.lean?("work-mode: "+wm.lean):null].filter(Boolean).join(" · ") || "the 10th lord, the D10 and the enterprise markers" });
+      items.push({ q:"When is my next major career breakthrough or shift window?", verdict:"Timed — your clearest windows are marked",
+        tipFacts:["give the next prime career window", WIN_TIP].filter(Boolean),
+        basis:"the career-ruler's dasha / antardasha periods" });
+      items.push({ q:"What causes friction at work, and my ideal environment?", verdict:DERIVE,
+        tipFacts:[dis.reason||dis.note, wm.note, "name the friction and the environment that frees you, with one adjustment"].filter(Boolean),
+        basis:[dis.prone?"a disruption signature is present":"no major disruption signature", wm.lean||null].filter(Boolean).join(" · ") });
+    }
+    else if(domainKey === "siblings"){
+      const sd = f.siblingsDepth; if(!sd) return [];
+      const sb = sd.siblingBonds || {}, em = sd.effortMode || {}, mdr = sd.marsDrive || {};
+      const bonds = [sb.younger, sb.elder].filter(Boolean);
+      const anyWarm = bonds.includes("warm"), anyDistant = bonds.includes("distant");
+      items.push({ q:"Is my bond with my siblings close or distant?",
+        verdict: (anyWarm&&!anyDistant)?"Close and warm" : (anyDistant&&!anyWarm)?"More distant — tend it consciously" : "Mixed — warm with some, distant with others",
+        tipFacts:[em.note, "say which bond is warm and which asks for effort, and one way to bridge it"].filter(Boolean),
+        basis:["younger-sibling bond: "+(sb.younger||"mixed"), "elder-sibling bond: "+(sb.elder||"mixed")].join(" · ") });
+      items.push({ q:"Do my siblings and peers support my rise, or is there friction?",
+        verdict: em.mode==="support"?"Supported — allies and peers back you" : em.mode==="forged"?"Friction early — it forges your independence" : "Mixed — some ventures solo, some lifted by allies",
+        tipFacts:[em.note, "name where support comes from and where to expect friction, with one step"].filter(Boolean),
+        basis:["effort mode: "+(em.mode||"mixed")] });
+      items.push({ q:"How does my own courage and initiative build over time?", verdict:DERIVE,
+        tipFacts:[mdr.note, "frame it as a strength to channel, with one concrete way to apply it"].filter(Boolean),
+        basis:["Mars (drive): "+(mdr.grade||"steady")] });
+    }
+    else if(domainKey === "children"){
+      if(minor) return [];
+      const cd = f.childrenDepth; if(!cd) return [];
+      const pc = cd.pacing || {}, bc = cd.bondChannel || {};
+      if(age != null && age >= 42){
+        items.push({ q:"What defines my bond with my children, and how has it matured?", verdict:DERIVE,
+          tipFacts:[bc.note, "speak in the present / reflective — the bond as it is now, with one way to deepen it"].filter(Boolean),
+          basis:["progeny channel: "+(bc.mode||"supportive")] });
+      } else {
+        const q1v = pc.grade==="supportive" ? "Supported — a naturally nurturing path"
+                  : pc.grade==="later-timing" ? "Supported, with later or conscious timing (pacing, never a denial)"
+                  : "Supported — a warm, workable path to parenthood";
+        items.push({ q:"Is childbirth well-supported for me — timing and ease?", verdict:q1v,
+          tipFacts:[pc.note, "keep it warm and probabilistic; one supportive practical note; NEVER a medical claim or any denial"].filter(Boolean),
+          basis:["5th-house (progeny) pattern: "+(pc.grade||"supportive")] });
+      }
+      items.push({ q:"What is my core bond and dynamic with my children?",
+        verdict: bc.mode==="fulfilling"?"Deeply fulfilling and mutually supportive" : bc.mode==="legacy"?"Children who shape family legacy and standing" : bc.mode==="independent"?"Independent children — a respectful empty nest to prepare for" : bc.mode==="patience"?"Rewards patience and gentle, low-control care" : "Warm and supportive",
+        tipFacts:[bc.note, "one way to nurture this bond"].filter(Boolean),
+        basis:["progeny channel: "+(bc.mode||"supportive")] });
+      items.push({ q:"How can I best support my child's temperament and growth?", verdict:DERIVE,
+        tipFacts:[cd.archetype?("the parenting archetype: "+cd.archetype):null, "give ONE concrete, warm supportive practice; never a diagnosis or label"].filter(Boolean),
+        basis:[cd.archetype||"progeny temperament pattern"] });
+    }
+    else if(domainKey === "health"){
+      const hd = f.healthDepth, strongH = !!f.healthStrong;
+      if(!hd && !strongH) return [];
+      const bz = (hd&&hd.bodyZones) || {}, pk = (hd&&hd.prakriti) || {};
+      items.push({ q:"Which areas of my health most reward proactive care?", verdict: strongH ? "A strong baseline — light, steady upkeep" : DERIVE,
+        tipFacts:[bz.constitutionZone||bz.watchZone||null, "frame as constitutional sensitivities (e.g. nervous system, digestion, sleep rhythm), NEVER an illness or diagnosis; one preventive habit"].filter(Boolean),
+        basis:[bz.watchZone?("watch-zone: "+bz.watchZone):null, pk.type?("constitution: "+pk.type):null].filter(Boolean).join(" · ") || "the constitution (Prakriti) and 6th/8th sensitivities" });
+      items.push({ q:"How does mental stress tend to show up in my body?", verdict:DERIVE,
+        tipFacts:[(hd&&hd.sunMoon&&(hd.sunMoon.moon||hd.sunMoon.sun))||null, "constitutional language only (sleep, digestion, nervous tension) — not a medical claim; one calming practice"].filter(Boolean),
+        basis:["the mind–body (Sun / Moon) constitution"] });
+      items.push({ q:"Which phases ask for extra rest and routine?", verdict:"Timed — a few phases ask for gentler pacing",
+        tipFacts:["name the care phase(s) from your Timing / health windows", WIN_TIP, "preventive and reassuring, never alarming"].filter(Boolean),
+        basis:"health-sensitive dasha phases" });
+    }
+    else if(domainKey === "marriage"){
+      if(minor) return [];
+      const sev = (f.marriageAfflictionDetail && f.marriageAfflictionDetail.severity) || null;
+      const nat = (f.marriageNature && f.marriageNature.verdict) || null;
+      const dg = (f.marriageLifecycle && f.marriageLifecycle.delayGate) || {};
+      const climate = sev==="clear"?"Steady — no red flags" : sev==="mild"?"Largely steady — one minor area to mind" : sev==="moderate"?"Real and workable — conscious effort in a few areas" : sev==="strong"?"Asks for genuine, conscious work" : "Workable — with everyday care";
+      if(reflectMarriage){
+        items.push({ q:"What defines my marriage dynamic — and where does it ask for conscious work?", verdict:climate,
+          tipFacts:["name the dynamic warmly and the ONE area that rewards conscious effort, with a step; never doom, never a verdict on whether marriage happens"].filter(Boolean),
+          basis:["marital climate: "+(sev||"workable")] });
+      } else {
+        const q1v = (dg.tier==="high"||dg.tier==="moderate") ? "Likely later — legal marriage tends to formalise in the maturing years"
+                  : nat==="love-leaning" ? "Leans toward a love / self-chosen union" : nat==="arranged-leaning" ? "Leans toward an arranged match" : nat==="mixed" ? "A blend — could be love or arranged" : "Open — the chart does not force one path";
+        items.push({ q:"Love, arranged, or a delayed union — what does my chart lean toward?", verdict:q1v,
+          tipFacts:[(dg.tier&&dg.tier!=="low")?"the partnership axis carries a delaying weight, so marriage tends to formalise later — classical, not a flaw":null, "a strong probability, never a fixed date; one grounded note"].filter(Boolean),
+          basis:[nat?("nature: "+nat):null, dg.tier?("delay tier: "+dg.tier):null].filter(Boolean).join(" · ") || "the 7th house, its lord, Venus and the navamsha" });
+      }
+      if(reflectMarriage){
+        const cc = (f.marriageAfflictionDetail && f.marriageAfflictionDetail.clearChecks) || [];
+        items.push({ q:"What is the core strength my marriage can lean on?", verdict:DERIVE,
+          tipFacts:[cc[0]||null, cc[1]||null, "name the genuine strength warmly and one way to nourish it"].filter(Boolean),
+          basis:["marital climate: "+(sev||"workable")+(cc.length?" · benefic offsets present":"")] });
+      } else {
+        items.push({ q:"Is my married life steady, or does it ask for conscious work — and where?", verdict:climate,
+          tipFacts:["name the area(s) honestly and the practice that protects the bond; never doom, never a verdict on whether marriage happens"].filter(Boolean),
+          basis:["marital climate: "+(sev||"workable")] });
+      }
+      items.push({ q: reflectMarriage?"When are my strongest windows for deepening the bond?":"When are my strongest windows for marriage?", verdict:"Timed — strongest in your coming windows",
+        tipFacts:["give the marriage window(s) from your Timing section", WIN_TIP, "a 1–3 year band, strong probability, never one exact date"].filter(Boolean),
+        basis:"the marriage significator's major period and sub-windows" });
+    }
+    else if(domainKey === "wealth"){
+      const wd = f.wealthDepth; if(!wd) return [];
+      const ee = wd.earningEngine || {}, inv = wd.investmentStyle || {}, ret = wd.retention || {}, asset = wd.d4Asset || {};
+      let path;
+      if(asset.grade==="strong") path = "Property and tangible assets are a strong pillar";
+      else if(wd.pipeline || ee.grade==="strong") path = "Business, multiple income streams and smart investing";
+      else if(inv.type==="steady-compounder") path = "Steady compounding — salary plus disciplined investing";
+      else path = "Steady earning plus consistent, simple investing";
+      items.push({ q:"What is my strongest path to wealth — salary, business, investments, or property?", verdict:path,
+        tipFacts:[ee.note, inv.note, asset.grade?("property outlook: "+asset.grade):null, "name the single strongest path and one move toward it"].filter(Boolean),
+        basis:["earning engine: "+(ee.grade||"workable"), inv.type?("investing: "+inv.type):null].filter(Boolean).join(" · ") });
+      items.push({ q:"Do I hold on to money, or does it leak through unexpected expenses?",
+        verdict: ret.mode==="high-income-leakage"?"It can leak — plug the gaps" : ret.mode==="slow-build-retention"?"It holds and compounds with discipline" : "Reasonably balanced",
+        tipFacts:[ret.note, "one concrete saving / retention habit"].filter(Boolean),
+        basis:["retention: "+(ret.mode||"balanced")] });
+      items.push({ q:"When are my financial growth windows, and when should I be cautious?", verdict:"Timed — growth and caution phases are both marked",
+        tipFacts:["give the prime wealth window(s) and any caution phase", WIN_TIP].filter(Boolean),
+        basis:"the wealth-lords' dasha periods" });
+    }
+    else if(domainKey === "fortune"){
+      const fd = f.fortuneDepth; if(!fd) return [];
+      const bb = fd.bhagyaBaseline || {}, nlp = fd.ninthLordPlacement || {}, sb = fd.sunBond || {};
+      let q1v;
+      if(bb.grade==="strong"||bb.grade==="supported") q1v = "Supported — mentors, elders and grace lift you";
+      else if(bb.grade==="earned") q1v = "Self-made — fortune compounds through your own effort";
+      else if(bb.grade==="principled") q1v = "Self-made and principled — on your own terms";
+      else q1v = "Earned — luck responds to your intentional effort";
+      items.push({ q:"Does my fortune rise by self-effort, or through elders, mentors and father?", verdict:q1v,
+        tipFacts:[bb.note, sb.note, "say plainly where the lift comes from and one way to court it"].filter(Boolean),
+        basis:["Bhagya baseline: "+(bb.grade||"neutral"), nlp.band?("9th-lord band: "+nlp.band):null].filter(Boolean).join(" · ") });
+      items.push({ q:"Is higher learning, specialization or mastery favoured for me?",
+        verdict: (bb.grade==="strong"||bb.grade==="supported"||bb.grade==="unconventional"||nlp.band==="high"||nlp.band==="prosperity")?"Yes — favoured" : "Yes — rewards deliberate, sustained study",
+        tipFacts:[bb.note, "keep this to learning and mastery only, not relocation; one step to deepen expertise"].filter(Boolean),
+        basis:["the 9th of higher learning: "+(bb.grade||"neutral")] });
+      items.push({ q:"When does my life turn toward deeper purpose and dharma?", verdict:DERIVE,
+        tipFacts:[(fd.maturation&&fd.maturation.note)||null, "anchor to a life-stage (often the second half); warm and non-fatalistic"].filter(Boolean),
+        basis:[fd.axis39?"the 3–9 dharma axis":null].filter(Boolean).join(" · ") || "the maturing of the 9th (dharma) through life" });
+    }
+    else if(domainKey === "foreign"){
+      const fd = f.foreignDepth; if(!fd) return [];
+      const sm = fd.settlementMode || "", purpose = fd.purpose || (fd.foreignCareer?"career":null);
+      items.push({ q:"Long-term settlement abroad, or short-term travel and overseas work?",
+        verdict: sm==="permanent"?"Yes — permanent settlement abroad is genuinely supported" : sm==="permanent-leaning"?"Leaning yes — settling abroad is supported; permanence rests on choices" : sm==="remote-temporary"?"Spells abroad and cross-border work, more than a permanent move" : (sm==="home-anchored"||sm==="home-based")?"Home-anchored — foreign links stay opportunistic" : "Mixed — foreign links are real but not a forced move",
+        tipFacts:[fd.settlementStatement||fd.remoteNote||null, "one grounded note on what the foreign connection looks like in practice"].filter(Boolean),
+        basis:["settlement mode: "+(sm||"home-based")] });
+      items.push({ q:"Are my moves driven mainly by career, study, or peace of mind?",
+        verdict: purpose==="career"?"Mainly career and work" : purpose==="higher education"?"Mainly study and higher learning" : purpose==="marriage/partnership"?"Through partnership and relationships" : DERIVE,
+        tipFacts:[purpose?("the chart points to "+purpose+" as the main driver"):null, "name the driver and one practical implication"].filter(Boolean),
+        basis:[purpose?("primary driver: "+purpose):null].filter(Boolean).join(" · ") || "the 4-9-12 relocation triangle" });
+      items.push({ q:"When are my strongest windows for relocation or foreign travel?", verdict:"Timed — your clearest windows are marked",
+        tipFacts:["give the relocation window(s) from your Timing section", WIN_TIP].filter(Boolean),
+        basis:"the relocation-driver dasha periods" });
+    }
   }catch(_){ return []; }
-  return items.filter(it=>it && it.q && it.verdict);
+  // Normalise: every item needs a question, a verdict, and a non-empty basis.
+  return items
+    .map(it => it && { q:it.q, verdict:it.verdict, tipFacts:(it.tipFacts||[]).filter(Boolean),
+                       basis: Array.isArray(it.basis) ? it.basis.filter(Boolean).join(" · ") : (it.basis||"") })
+    .filter(it => it && it.q && it.verdict && it.basis);
 }
 
 function buildUserPrompt(domainKey, facts, audience) {
@@ -837,7 +1020,7 @@ function buildUserPrompt(domainKey, facts, audience) {
     "    ### Q: <the question, verbatim>",
     "    **<verdict — VERBATIM, do not reword, soften or upgrade it>.** <micro-tip: 1–2 short plain-English sentences, ≤ 40 words, giving the personalised WHY plus ONE concrete action step — drawn ONLY from the facts listed for that item (and, where dates are asked for, the SAME windows your Timing section uses, in 'Mon YYYY – Mon YYYY' form). Bold BOTH the verdict and any dates. NO Sanskrit or chart codes in this line.>",
     "    » <basis — VERBATIM; this renders in the gold box and is the only place chart/technical terms may appear>",
-    "HARD RULES: (1) reproduce each <verdict> and each '» ' basis line EXACTLY as given — the verdict is the engine's honest, graded answer, so never turn a 'with delays' into a 'strongly supported', and never invent a rosier or bleaker verdict. (2) The micro-tip is PLAIN and jargon-free; every technical term lives in the '» ' basis line. (3) Never add a question that is not listed, and never drop one. (4) These verdicts are computed from the SAME chart facts as the detailed sections, so they must never contradict them. (5) Keep each card tight — three parts, nothing more.",
+    "HARD RULES: (1) reproduce each <verdict> and each '» ' basis line EXACTLY as given — the verdict is the engine's honest, graded answer, so never turn a 'with delays' into a 'strongly supported', and never invent a rosier or bleaker verdict. EXCEPTION: when a verdict reads '(DERIVE: …)', that item has no fixed label — write your OWN short, bold descriptive answer (a phrase, not Yes/No) STRICTLY from that item's listed facts, following the instruction in the parentheses; never output the word 'DERIVE' or the parenthetical itself. (2) The micro-tip is PLAIN and jargon-free; every technical term lives in the '» ' basis line. (3) Never add a question that is not listed, and never drop one. (4) These verdicts are computed from the SAME chart facts as the detailed sections, so they must never contradict them. (5) Keep each card tight — three parts, nothing more. (6) Child-safety / health: a children or health verdict is NEVER a denial, a diagnosis or a doom — keep it supportive and probabilistic exactly as given.",
     "THE ITEMS (render in this order):",
     ...qaSignals.map((it, i) => (
       "[" + (i + 1) + "] Q: " + it.q +

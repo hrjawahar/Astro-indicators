@@ -437,10 +437,27 @@ function checkPlacement(text, facts, out){
   }
 }
 
+// Q&A gatekeeper: catch the "Your Top Questions Answered" failure modes — a leaked DERIVE sentinel
+// or prompt scaffolding reproduced verbatim, or the heading present with no question cards.
+function checkQA(text, out){
+  const t = String(text);
+  if(/\(DERIVE:/i.test(t))
+    out.push({ type:"qa", severity:"critical", detail:"A Q&A verdict still shows the raw '(DERIVE: …)' instruction. Replace it with your own short, bold descriptive answer drawn from that item's facts.", evidence:"(DERIVE: …)" });
+  const scaffold = t.match(/VERDICT \(verbatim\)|MICRO-TIP may draw|BASIS \(verbatim/i);
+  if(scaffold)
+    out.push({ type:"qa", severity:"critical", detail:"Q&A prompt scaffolding leaked into the report ('"+scaffold[0]+"'). Render only the three card parts: the '### Q:' line, the bold verdict + micro-tip, and the '» ' basis.", evidence:scaffold[0] });
+  if(/Your Top Questions Answered/i.test(t)){
+    const qCount = (t.match(/^###\s*Q:/img) || []).length;
+    if(qCount === 0)
+      out.push({ type:"qa", severity:"critical", detail:"The 'Your Top Questions Answered' section has no question cards. Each question must be a '### Q: …' card with a bold verdict, a micro-tip and a '» ' basis line.", evidence:"Your Top Questions Answered (empty)" });
+  }
+}
+
 export function verifyReportFaithfulness(domainKey, facts, sections, audience){
   const text = plainText(sections);
   const lagnaSign = facts && facts.d1 && facts.d1.lagnaSign;
   const out = [];
+  try{ checkQA(text, out); }catch(_){}
   try{ checkPlacement(text, facts, out); }catch(_){}
   try{ checkRenderArtifacts(text, out); }catch(_){}
   try{ if(domainKey==="wealth") checkWealthSafety(text, out); }catch(_){}
