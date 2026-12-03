@@ -117,6 +117,12 @@
   function ord(n){ return n + (["th","st","nd","rd"][(n%100>10&&n%100<14)?0:(n%10<4?n%10:0)]); }
   const SIGN_LORD = { Aries:"Mars",Taurus:"Venus",Gemini:"Mercury",Cancer:"Moon",Leo:"Sun",Virgo:"Mercury",
     Libra:"Venus",Scorpio:"Mars",Sagittarius:"Jupiter",Capricorn:"Saturn",Aquarius:"Saturn",Pisces:"Jupiter" };
+  // Nakshatra + degree for the comparison table, computed client-side from the sidereal (Lahiri)
+  // degInSign already in facts.d1.placements — matches the engine's compound.nakshatra by construction.
+  const _SIGN_SEQ = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+  const _NAK27 = ["Ashwini","Bharani","Krittika","Rohini","Mrigashira","Ardra","Punarvasu","Pushya","Ashlesha","Magha","Purva Phalguni","Uttara Phalguni","Hasta","Chitra","Swati","Vishakha","Anuradha","Jyeshtha","Mula","Purva Ashadha","Uttara Ashadha","Shravana","Dhanishta","Shatabhisha","Purva Bhadrapada","Uttara Bhadrapada","Revati"];
+  function nakOfPlacement(a){ if(!a||a.sign==null||a.degInSign==null) return ""; const si=_SIGN_SEQ.indexOf(a.sign); if(si<0) return ""; const lon=si*30+(+a.degInSign||0); return _NAK27[Math.floor(lon/(360/27))%27]||""; }
+  function degNakStr(a){ if(!a||a.degInSign==null) return ""; const nk=nakOfPlacement(a); const d=(+a.degInSign).toFixed(1).replace(/\.0$/,""); return d+"°"+(nk?" "+nk:""); }
   function esc(s){ const d=document.createElement("div"); d.textContent=String(s??""); return d.innerHTML; }
   function price(key, fallback){ return (window.APP_CONFIG?.prices?.[key]) ?? fallback; }
   // Referral & Reward: the buyer's friendly Client ID (from referral-ui.js).
@@ -1258,7 +1264,7 @@
       const vh = (vP && vP[p]) ? (GS(vP[p].sign)+" "+GHOUSE(vP[p].house)+digSuffix(vP[p])) : "—";
       return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)">
         <td style="font-weight:600;padding:2px 4px">${esc(GP(p))}</td>
-        <td style="padding:2px 4px">${esc(GS(a.sign))} ${esc(GHOUSE(a.house))}${a.dignity&&a.dignity!=="Neutral"?" · "+esc(GDIG(a.dignity)):""}</td>
+        <td style="padding:2px 4px">${esc(GS(a.sign))} ${esc(GHOUSE(a.house))}${a.dignity&&a.dignity!=="Neutral"?" · "+esc(GDIG(a.dignity)):""}${degNakStr(a)?`<div style="font-size:.84em;opacity:.55;margin-top:1px">${esc(degNakStr(a))}</div>`:""}</td>
         <td style="padding:2px 4px">${esc(d9h)}</td>
         ${showVarga?`<td style="padding:2px 4px">${esc(vh)}</td>`:""}
         <td style="opacity:.8;padding:2px 4px">${esc(chartNote(p,d1P,facts))}</td>
@@ -1304,7 +1310,8 @@
         const d9h = d9P[p] ? (" · D9 "+ordK(d9P[p].house)+" house") : "";
         const vh  = (showVarga && vP && vP[p]) ? (" · "+vLabel+" "+vP[p].sign+" "+ordK(vP[p].house)) : "";
         const nt = chartNote(p,d1P,facts); const note = nt ? (" — "+nt) : "";
-        return `<p style="margin:3px 0;font-size:10.5pt"><b>${esc(p)}</b> — ${esc(a.sign)}, ${esc(ordK(a.house))} house${esc(dig)}${esc(d9h)}${esc(vh)}${esc(note)}</p>`;
+        const dn = degNakStr(a) ? (" · "+degNakStr(a)) : "";
+        return `<p style="margin:3px 0;font-size:10.5pt"><b>${esc(p)}</b> — ${esc(a.sign)}, ${esc(ordK(a.house))} house${esc(dig)}${esc(dn)}${esc(d9h)}${esc(vh)}${esc(note)}</p>`;
       }).join("");
       return `<h2 style="color:#b0821f;margin:18px 0 6px">Chart Comparison — D1 · D9${showVarga?" · "+esc(vLabel):""}</h2>
         <p style="margin:0 0 8px;font-size:10pt;color:#555">Where a planet holds strength across more than one chart, that agreement is the most reliable signal in your reading. Houses are counted from each chart's own ascendant.</p>
@@ -1318,7 +1325,7 @@
       const vh = (vP && vP[p]) ? (GS(vP[p].sign)+" "+GHOUSE(vP[p].house)) : "—";
       return `<tr>
         <td ${cell}><b>${esc(GP(p))}</b></td>
-        <td ${cell}>${esc(GS(a.sign))} ${esc(GHOUSE(a.house))}${a.dignity&&a.dignity!=="Neutral"?" · "+esc(GDIG(a.dignity)):""}</td>
+        <td ${cell}>${esc(GS(a.sign))} ${esc(GHOUSE(a.house))}${a.dignity&&a.dignity!=="Neutral"?" · "+esc(GDIG(a.dignity)):""}${degNakStr(a)?`<br><span style="color:#999;font-size:8.5pt">${esc(degNakStr(a))}</span>`:""}</td>
         <td ${cell}>${esc(d9h)}</td>
         ${showVarga?`<td ${cell}>${esc(vh)}</td>`:""}
         <td ${cell}>${esc(chartNote(p,d1P,facts))}</td>
@@ -1891,12 +1898,12 @@
             const vh=(vP&&vP[p])?(vP[p].sign+" "+ordP(vP[p].house)):"—";  // PDF stays ENGLISH (jsPDF can't render Indic)
             let note=""; if(a.dignity==="Exalted")note="strong asset"; else if(a.dignity==="Debilitated")note="under pressure"; else if(a.dignity==="Own sign")note="at home"; else if(p===facts.karakaPlanet)note=facts.karaka; else if(facts.d1.houseLord===p)note="rules "+facts.houseName;
             const d1txt=a.sign+" "+ordP(a.house)+(a.dignity==="Exalted"?" (Ex)":a.dignity==="Debilitated"?" (Db)":a.dignity==="Own sign"?" (Own)":"");
-            return { p, d1txt, d9h:String(d9h), vh:String(vh), note:String(note) };
+            return { p, d1txt, dn:degNakStr(a), d9h:String(d9h), vh:String(vh), note:String(note) };
           }).filter(Boolean);
           // marriage's divisional IS D9 → redundant; and drop any domain's varga column
           // when no planet actually has a varga placement (avoids a column of dashes).
           const showVarga = domainKey !== "marriage" && rows.some(r=>r.vh!=="—");
-          const rowH=15, headH=18;
+          const rowH=20, headH=18;   // taller: the D1 cell carries a second line (degree · nakshatra)
           sectionHeading("Chart Comparison — D1 · D9"+(showVarga?" · "+vLabel:""), 200);
           const tableH = headH + rows.length*rowH;
           kbreak(tableH+6);
@@ -1918,12 +1925,13 @@
           doc.setFontSize(8.5);
           rows.forEach((r,i)=>{
             if(i%2===1){ doc.setFillColor(...TBLZEBRA); doc.rect(x0, y, x1-x0, rowH, "F"); }
-            const by=y+10.5;
-            doc.setFont("helvetica","bold"); doc.setTextColor(...INK); doc.text(r.p, cP, by);
+            const by=y+9;
+            doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...INK); doc.text(r.p, cP, by);
             doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE);
             doc.text(r.d1txt, colD1, by); doc.text(r.d9h, colD9, by);
             if(showVarga)doc.text(r.vh, colVx, by);
             doc.setTextColor(120,96,52); doc.text(r.note, colNote, by);   // warm ink: the takeaway
+            if(r.dn){ doc.setFont("helvetica","normal"); doc.setFontSize(6.5); doc.setTextColor(150,150,150); doc.text(r.dn, colD1, by+8); doc.setFontSize(8.5); }
             y+=rowH;
           });
           // frame + header separator
