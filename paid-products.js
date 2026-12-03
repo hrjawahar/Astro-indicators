@@ -182,7 +182,7 @@
             return `<td valign="top" style="width:33%;background:${F[lbl]||"#f8f4e9"};border:1px solid #e2cf8f;padding:7px 9px"><p style="margin:0 0 4px;font-weight:bold;font-size:8pt;color:#8a6d1f">${esc4doc(lbl)}</p><p style="margin:0;font-size:9.5pt;line-height:1.4">${mkw(txt)}</p></td>`; }).join("");
           return `<table style="width:100%;border-collapse:collapse;margin:9px 0"><tr>${td}</tr></table>`; };
         lines.forEach(p=>{
-          const TLm=p.match(/^»\s*TIMELINE\s*\|(.+)$/i);
+          const TLm=p.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
           if(TLm){ flushWhy(); flushUl(); paras += TLW(TLm[1]); }
           else if(p.indexOf("» ")===0){ flushUl(); whyBuf.push(mkw(p.slice(2))); }
           else if(p.indexOf("### ")===0){ flushWhy(); flushUl(); paras += `<p style="margin:12px 0 4px;font-weight:bold;color:#b0821f;font-size:12pt">${mkw(p.slice(4))}</p>`; }
@@ -636,7 +636,7 @@
       ulBuf = [];
     };
     paras.forEach(p => {
-      const TL = p.match(/^»\s*TIMELINE\s*\|(.+)$/i);
+      const TL = p.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
       if (TL) { flushWhy(); flushUl(); bodyHtml += timelineBarHtml(TL[1]); return; }
       if (p.indexOf("» ") === 0) { flushUl(); techBuf.push(mk(p.slice(2))); }
       else if (p.indexOf("### ") === 0) { flushWhy(); flushUl(); const sh = splitHeading(p.slice(4)); bodyHtml += `<div style="font-weight:700;color:#5A4410;font-size:1.05em;margin:14px 0 4px">${mk(sh.head)}</div>`; if (sh.rest) bodyHtml += `<p style="margin:6px 0">${mk(sh.rest)}</p>`; }
@@ -938,7 +938,7 @@
         doc.setFont("helvetica","bold"); doc.setFontSize(size+1.5); doc.setTextColor(...THEMEINK);
         doc.text(L, M+18, y+30); y += bandH + 10; continue;
       }
-      { const TLm = pg.match(/^»\s*TIMELINE\s*\|(.+)$/i);
+      { const TLm = pg.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
         if (TLm){
           const segs=TLm[1].split("|").map(s=>s.trim()).filter(Boolean);
           const cells=segs.map(s=>{ const m=s.match(/^([A-Za-z ]+):\s*(.+)$/); return m?{lbl:m[1].trim().toUpperCase(),txt:m[2].trim()}:{lbl:"",txt:s}; });
