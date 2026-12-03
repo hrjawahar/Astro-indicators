@@ -285,6 +285,11 @@ function scrubArtifacts(sections, domainKey) {
       // ── TYPOGRAPHY SANITIZER (master shared fix #4) — repair the missing-space and empty-token
       // artifacts that leak from template interpolation, conservatively (never touching legitimate
       // decimals, initials or time-of-day, which never have a capital letter immediately after):
+      // 1a-pre. a BOLDED colon-label run straight into its value — "**Label:**Value" — would only
+      //     collapse to "Label:Value" AFTER a renderer strips the ** markers, so the plain colon rule
+      //     below never sees it. Insert the space while the markers are still here (both ** and *).
+      .replace(/(\*\*[^*\n]*:\*\*)(?=[A-Za-z0-9(])/g, "$1 ")
+      .replace(/(\*[^*\n]*:\*)(?=[A-Za-z0-9(])/g, "$1 ")
       // 1a. a colon running straight into a LETTER → add the space (a following digit is left alone,
       //     protecting clock times and ratios such as "16:25" / "3:2")
       .replace(/([A-Za-z0-9)]):([A-Za-z])/g, "$1: $2")
@@ -298,6 +303,11 @@ function scrubArtifacts(sections, domainKey) {
       .replace(/\.{2,}\s*:/g, ":")
       // 4. a stray space before closing punctuation → remove it
       .replace(/\s+([,.;:])(?=\s|$)/g, "$1")
+      // 5. a garbled theme-icon glyph that transcoded to a leading "& " at the start of a line
+      //    (the section-closing micro-theme lost its decorative mark) → drop the stray ampersand,
+      //    keeping any leading bold markers. Only fires on line-start "& " + a letter, so real
+      //    ampersands ("A & B", "R&D") and why-line markers are never touched.
+      .replace(/^(\s*\*{0,2}\s*)&\s+(?=[A-Za-z])/, "$1")
     );
     const kept = lines.filter(ln => {
       const t = ln.trim();
