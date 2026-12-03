@@ -176,8 +176,15 @@
         const flushWhy=()=>{ if(!whyBuf.length)return;
           paras += `<div style="background:#fbf7e9;border:1px solid #e2cf8f;padding:7px 11px;margin:9px 0"><b style="color:#b0821f">WHY THIS READING</b><br>`+whyBuf.map(t=>`<i>${t}</i>`).join("<br>")+`</div>`; whyBuf=[]; };
         const flushUl=()=>{ if(!ulBuf.length)return; paras += `<ul>`+ulBuf.map(li=>`<li>${li}</li>`).join("")+`</ul>`; ulBuf=[]; };
+        const TLW=(spec)=>{ const segs=spec.split("|").map(s=>s.trim()).filter(Boolean);
+          const F={PAST:"#f3eee1",NOW:"#f6e7bf",NEXT:"#fdf9ef"};
+          const td=segs.map(s=>{ const m=s.match(/^([A-Za-z ]+):\s*(.+)$/); const lbl=m?m[1].trim().toUpperCase():""; const txt=m?m[2].trim():s;
+            return `<td valign="top" style="width:33%;background:${F[lbl]||"#f8f4e9"};border:1px solid #e2cf8f;padding:7px 9px"><p style="margin:0 0 4px;font-weight:bold;font-size:8pt;color:#8a6d1f">${esc4doc(lbl)}</p><p style="margin:0;font-size:9.5pt;line-height:1.4">${mkw(txt)}</p></td>`; }).join("");
+          return `<table style="width:100%;border-collapse:collapse;margin:9px 0"><tr>${td}</tr></table>`; };
         lines.forEach(p=>{
-          if(p.indexOf("» ")===0){ flushUl(); whyBuf.push(mkw(p.slice(2))); }
+          const TLm=p.match(/^»\s*TIMELINE\s*\|(.+)$/i);
+          if(TLm){ flushWhy(); flushUl(); paras += TLW(TLm[1]); }
+          else if(p.indexOf("» ")===0){ flushUl(); whyBuf.push(mkw(p.slice(2))); }
           else if(p.indexOf("### ")===0){ flushWhy(); flushUl(); paras += `<p style="margin:12px 0 4px;font-weight:bold;color:#b0821f;font-size:12pt">${mkw(p.slice(4))}</p>`; }
           else if(p.indexOf("- ")===0){ flushWhy(); ulBuf.push(mkw(p.slice(2))); }
           else if(p.indexOf("★ ")===0){ flushWhy(); flushUl(); paras += `<p style="margin:12px 0 10px;text-align:left"><span style="font-size:8.5pt;font-weight:bold;letter-spacing:.08em;color:#b0821f">★ THEME TO HOLD &nbsp;</span><span style="font-weight:bold;font-size:11.5pt;color:#3c3014">${mkw(p.slice(2))}</span></p>`; }
@@ -249,7 +256,25 @@
         <p style="margin:0 0 10px;font-weight:600;color:#8a6d1f;font-size:1rem">${esc(SC("readOpener",READ_NOTE_OPENER))}</p>
         ${lines.map(l=>`<p style="margin:0 0 9px">${esc(l)}</p>`).join("")}
       </div>
+      ${roadmapHtml()}
       <span class="pnum">${pnum}</span></div>`;
+  }
+
+  // ── 4-step reading roadmap — a fixed, domain-agnostic signpost so the reader knows the shape of
+  //    the report before diving in. Self-contained inline styles (no CSS-file dependency), wraps on
+  //    narrow pages. Localised via SC with English fallbacks.
+  function roadmapHtml(){
+    const steps = [
+      ["🧭", SC("roadS1","Snapshot"),  SC("roadS1d","Your strengths, watch-points & inner blueprint")],
+      ["🌓", SC("roadS2","Life Arc"),  SC("roadS2d","How this area shifts, first half to second")],
+      ["⏳", SC("roadS3","Timing"),    SC("roadS3d","Past turns, now, and your prime future windows")],
+      ["✅", SC("roadS4","Act & Proof"),SC("roadS4d","What you can change, and the chart sheet")]
+    ];
+    const card = (ic,lb,ds,i)=>`<div style="flex:1 1 120px;min-width:120px;background:#fdf9ef;border:1px solid #ecdcac;border-radius:9px;padding:9px 11px;text-align:center">
+      <div style="font-size:18px;line-height:1">${ic}</div>
+      <div style="font-weight:800;color:var(--ai-gold,#b0821f);font-size:12px;margin-top:3px;letter-spacing:.02em">${i} · ${esc(lb)}</div>
+      <div style="font-size:11px;color:#6a6a6a;margin-top:3px;line-height:1.35">${esc(ds)}</div></div>`;
+    return `<div style="display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 2px">${steps.map((s,i)=>card(s[0],s[1],s[2],i+1)).join("")}</div>`;
   }
 
   function downloadDropdownHTML(hasPicker){
@@ -565,6 +590,23 @@
     if (h.length > 40) { const m2 = h.match(/^([A-Z][a-z]{1,11})\s+(.{30,})$/); if (m2) return { head: m2[1], rest: m2[2].trim() }; }
     return { head: h, rest: "" };
   }
+  // ── Timeline bar for the Timing section — fed by a single-line marker
+  //    "» TIMELINE | PAST: … | NOW: … | NEXT: …" (one line, so pagination can't split it). Any
+  //    missing segment is simply omitted; year tokens are bolded for scannability. Wraps on narrow pages.
+  function timelineBarHtml(spec){
+    const seg = {};
+    String(spec).split("|").forEach(s => { const m = s.match(/^\s*(PAST|NOW|NEXT)\s*:\s*(.+)$/i); if (m) seg[m[1].toUpperCase()] = m[2].trim(); });
+    const cell = (k,label,bg,grow) => { const v = seg[k]; if (!v) return "";
+      const vv = esc(v).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+        .replace(/((?:[A-Z][a-z]{2,8}\s)?\d{4}(?:\s*[–-]\s*(?:[A-Z][a-z]{2,8}\s)?\d{4})?)/g,"<b>$1</b>");
+      return `<div style="flex:${grow} 1 150px;padding:10px 13px;background:${bg};min-width:0;break-inside:avoid;page-break-inside:avoid">`
+        + `<div style="font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#9a7a1e">${esc(label)}</div>`
+        + `<div style="font-size:12.5px;margin-top:4px;line-height:1.4;color:#3c3c3c">${vv}</div></div>`;
+    };
+    const cells = cell("PAST","Past anchors","#f3eee1","1") + cell("NOW","You are here","#f6e7bf","1.1") + cell("NEXT","Prime windows","#fdf9ef","1");
+    if (!cells) return "";
+    return `<div style="margin:14px 0;border:1px solid #e7d49e;border-radius:10px;overflow:hidden;display:flex;flex-wrap:wrap;break-inside:avoid;page-break-inside:avoid">${cells}</div>`;
+  }
   function reportBodyHtml(chunk) {
     const paras = normalizeMarks(chunk).split(/\n{2,}|\n/).map(x=>x.trim()).filter(Boolean);
     const mk = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\*/g, "");
@@ -583,6 +625,8 @@
       ulBuf = [];
     };
     paras.forEach(p => {
+      const TL = p.match(/^»\s*TIMELINE\s*\|(.+)$/i);
+      if (TL) { flushWhy(); flushUl(); bodyHtml += timelineBarHtml(TL[1]); return; }
       if (p.indexOf("» ") === 0) { flushUl(); techBuf.push(mk(p.slice(2))); }
       else if (p.indexOf("### ") === 0) { flushWhy(); flushUl(); const sh = splitHeading(p.slice(4)); bodyHtml += `<div style="font-weight:700;color:#5A4410;font-size:1.05em;margin:14px 0 4px">${mk(sh.head)}</div>`; if (sh.rest) bodyHtml += `<p style="margin:6px 0">${mk(sh.rest)}</p>`; }
       else if (p.indexOf("- ") === 0) { flushWhy(); ulBuf.push(mk(p.slice(2))); }
@@ -882,6 +926,28 @@
         doc.text("THEME TO HOLD", M+18, y+16);
         doc.setFont("helvetica","bold"); doc.setFontSize(size+1.5); doc.setTextColor(...THEMEINK);
         doc.text(L, M+18, y+30); y += bandH + 10; continue;
+      }
+      { const TLm = pg.match(/^»\s*TIMELINE\s*\|(.+)$/i);
+        if (TLm){
+          const segs=TLm[1].split("|").map(s=>s.trim()).filter(Boolean);
+          const cells=segs.map(s=>{ const m=s.match(/^([A-Za-z ]+):\s*(.+)$/); return m?{lbl:m[1].trim().toUpperCase(),txt:m[2].trim()}:{lbl:"",txt:s}; });
+          const n=cells.length||1; const gap=6; const colW=(CW-gap*(n-1))/n;
+          const FILLS={PAST:[243,238,225],NOW:[246,231,191],NEXT:[253,249,239]};
+          doc.setFontSize(size-2);
+          const bodyLines=cells.map(c=>doc.splitTextToSize(c.txt.replace(/\*/g,""), colW-10));
+          const maxBody=Math.max(1,...bodyLines.map(b=>b.length));
+          const tlh=size-0.5; const bandH=14 + maxBody*tlh + 8;
+          kbreak(bandH+8); y+=4;
+          cells.forEach((c,ci)=>{ const cx=M+ci*(colW+gap);
+            doc.setFillColor(...(FILLS[c.lbl]||[248,244,233])); doc.setDrawColor(...WHYLINE); doc.setLineWidth(0.4);
+            doc.roundedRect(cx, y, colW, bandH, 4,4, "FD");
+            doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(...WHYLBL);
+            doc.text(c.lbl, cx+8, y+12);
+            doc.setFont("helvetica","normal"); doc.setFontSize(size-2); doc.setTextColor(...INK);
+            let by=y+12+10; (bodyLines[ci]||[]).forEach(bl=>{ doc.text(bl, cx+8, by); by+=tlh; });
+          });
+          y += bandH + 8; continue;
+        }
       }
       if (pg.indexOf("» ")===0){
         const whyLines=[]; let k=pi; doc.setFontSize(size-1.5);
