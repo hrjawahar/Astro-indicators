@@ -227,9 +227,10 @@
   const READ_NOTE_LINES = [
     "No knowledge needed. It names a few traditional things (planets, houses, the D1/D9/D10 charts), but the meaning is always written in plain words — just read it straight through.",
     "The small gold 'Why this reading' boxes hold the chart detail underneath, there only if you're curious — skip them and the plain text still carries the full insight. Each section ends with a short theme to carry with you.",
-    "Where two or three charts independently agree, trust those points most. Take your time — it deepens as you return to it.",
-    "Prefer another language? Use the 'Read in' menu below to translate the whole report in context — nothing to copy-paste."
+    "Where two or three charts independently agree, trust those points most. Take your time — it deepens as you return to it."
   ];
+  // Note: the on-screen "Read in" language menu is a web-only control, so it is deliberately NOT
+  // mentioned here — READ_NOTE_LINES feeds the static PDF and Word exports, where no such menu exists.
   // Flipbook 'How to read' page (tightened; the fixed-height page can't hold the full note).
   const SHORT_LINES = [
     "This is a detailed Vedic reading. It names a few traditional terms (planets, houses, D1/D9/D10), but you never need to understand them — the meaning is always written in plain words.",
@@ -1169,7 +1170,7 @@
     const digSuffix = (pl)=> (pl && pl.dignity && pl.dignity!=="Neutral") ? " · "+GDIG(pl.dignity) : "";
     const rows = PLANETS.filter(p=>d1P[p]).map(p => {
       const a = d1P[p];
-      const d9h = d9P[p] ? (GHOUSE(d9P[p].house)+digSuffix(d9P[p])) : "—";
+      const d9h = d9P[p] ? ((d9P[p].sign ? GS(d9P[p].sign)+" " : "")+GHOUSE(d9P[p].house)+digSuffix(d9P[p])) : "—";
       const vh = (vP && vP[p]) ? (GS(vP[p].sign)+" "+GHOUSE(vP[p].house)+digSuffix(vP[p])) : "—";
       return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)">
         <td style="font-weight:600;padding:2px 4px">${esc(GP(p))}</td>
@@ -1203,8 +1204,9 @@
     if (!facts || !facts.d1 || !facts.d1.placements) return "";
     const PLANETS = ["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
     const d1P = facts.d1.placements;
-    const d9P = {};
-    if (facts.d9 && facts.d9.houses) { for (const h of Object.keys(facts.d9.houses)) for (const p of (facts.d9.houses[h]||[])) d9P[p] = { house:+h }; }
+    let d9P = (facts.d9 && facts.d9.placements) || null;   // prefer sign+house+dignity; fall back to house-only
+    if (!d9P && facts.d9 && facts.d9.houses) { d9P = {}; for (const h of Object.keys(facts.d9.houses)) for (const p of (facts.d9.houses[h]||[])) d9P[p] = { house:+h }; }
+    d9P = d9P || {};
     const vP = (facts.vargaChart && facts.vargaChart.placements) || null;
     const vLabel = facts.divisional || (domainKey==="marriage"?"D9":"—");
     const showVarga = domainKey !== "marriage";
@@ -1228,7 +1230,7 @@
     const th = 'style="padding:3px 7px;border:1px solid #e2cf8f;text-align:left;background:#fbf6e6;color:#8a6d1f"';
     const rows = PLANETS.filter(p=>d1P[p]).map(p=>{
       const a=d1P[p];
-      const d9h = d9P[p] ? GHOUSE(d9P[p].house) : "—";
+      const d9h = d9P[p] ? ((d9P[p].sign ? GS(d9P[p].sign)+" " : "")+GHOUSE(d9P[p].house)) : "—";
       const vh = (vP && vP[p]) ? (GS(vP[p].sign)+" "+GHOUSE(vP[p].house)) : "—";
       return `<tr>
         <td ${cell}><b>${esc(GP(p))}</b></td>
@@ -1774,12 +1776,12 @@
           if (!(facts && facts.d1 && facts.d1.placements)) return;
           const PLANETS=["Sun","Moon","Mars","Mercury","Jupiter","Venus","Saturn","Rahu","Ketu"];
           const d1P=facts.d1.placements, vP=(facts.vargaChart&&facts.vargaChart.placements)||null;
-          const d9P={}; if(facts.d9&&facts.d9.houses){ for(const h of Object.keys(facts.d9.houses)) for(const p of (facts.d9.houses[h]||[])) d9P[p]={house:+h}; }
+          let d9P=(facts.d9&&facts.d9.placements)||null; if(!d9P&&facts.d9&&facts.d9.houses){ d9P={}; for(const h of Object.keys(facts.d9.houses)) for(const p of (facts.d9.houses[h]||[])) d9P[p]={house:+h}; } d9P=d9P||{};
           const vLabel=facts.divisional||(domainKey==="marriage"?"D9":"—");
           const ordP=(x)=>{var s=["th","st","nd","rd"],v=x%100;return x+(s[(v-20)%10]||s[v]||s[0]);};
           // Build rows first so the varga column can be dropped when it carries no data.
           const rows = PLANETS.map(p=>{ const a=d1P[p]; if(!a) return null;
-            const d9h=d9P[p]?ordP(d9P[p].house):"—";
+            const d9h=d9P[p]?((d9P[p].sign?d9P[p].sign+" ":"")+ordP(d9P[p].house)):"—";
             const vh=(vP&&vP[p])?(vP[p].sign+" "+ordP(vP[p].house)):"—";  // PDF stays ENGLISH (jsPDF can't render Indic)
             let note=""; if(a.dignity==="Exalted")note="strong asset"; else if(a.dignity==="Debilitated")note="under pressure"; else if(a.dignity==="Own sign")note="at home"; else if(p===facts.karakaPlanet)note=facts.karaka; else if(facts.d1.houseLord===p)note="rules "+facts.houseName;
             const d1txt=a.sign+" "+ordP(a.house)+(a.dignity==="Exalted"?" (Ex)":a.dignity==="Debilitated"?" (Db)":a.dignity==="Own sign"?" (Own)":"");
