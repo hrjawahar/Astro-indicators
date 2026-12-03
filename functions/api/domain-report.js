@@ -706,12 +706,29 @@ function buildUserPrompt(domainKey, facts, audience) {
     "",
   ].join("\n") : "";
 
+  // READER EDITION voice & formatting contract (paid customer only; the owner edition keeps its full
+  // technical depth). Pure READABILITY — the astrology underneath is unchanged. The goal: the reader
+  // finishes with clarity and curiosity, never fatigue or ambiguity.
+  const clientBlock = owner ? "" : [
+    "══════════ READER EDITION — WRITE FOR A BUSY, NON-EXPERT READER ══════════",
+    "This is the paid reader's OWN report. They should finish it with clarity and curiosity, never fatigue. Every rule here is about READABILITY and TRUST; the astrology underneath is unchanged.",
+    "PLAIN-LANGUAGE METHOD — apply to EVERY insight, in this shape: (1) translate the configuration into ONE everyday tension or pattern, in human terms; (2) name the habit or blind spot it creates IN THIS life area; (3) give ONE concrete thing to do or notice; (4) close on the balance / growth direction — on the reader's own agency. This is a METHOD applied to THIS chart's facts, never a template to copy.",
+    "ACTION ITEMS ARE BULLETS: whenever you give something to DO, try or watch for, make it a bullet ('- ') with a BOLD 3–4 word lead-in and a 1–2 line expansion — e.g. '- **Pause before pulling away.** When the urge to go solo spikes, ask whether you are taking your closest allies for granted.' Keep the READING itself as tight prose; put the DOING in bullets.",
+    "SCANNABLE (anti-wall-of-text): cap every narrative paragraph at THREE lines. One idea per paragraph. Use the '### ' sub-heading for short labels and bold lead-ins for movements, so the eye always has a handhold.",
+    "SAY IT ONCE: state each core insight ONCE, with full impact. Do NOT repeat the same placement or theme across several sections — repetition reads as padding and erodes trust. (A deliberate one-line callback in the closing note is fine; re-explaining is not.)",
+    "JARGON STAYS IN THE GOLD BOXES: keep Sanskrit and technical terms — Badhakesh, Matrukaraka, Gaja Kesari, Paksha Bala, Atmakaraka, Dwirdwadasha, 'dusthana', nakshatra names, and the raw 'D1 / D9 / D10' codes — OUT of the plain prose. In prose use the 'Plain Label (Astro Anchor)' form: 'your inner anchor (the 4th house)', 'the marriage significator (Venus)', 'your obstruction-lord (Mercury)'. Let the '» ' gold boxes carry the raw technical terms for the curious reader — that two-tier split is what lets a beginner finish AND an enthusiast dig.",
+    "NO AMBIGUITY, NO GREY AREA: be consistent — once you give a plain label for a thing, reuse it; never call the same planet 'your 4th-lord' in one place and 'Mercury' in another without linking them. Resolve every window and age to a crisp value (Month + Year windows, exact age from the facts).",
+    "═════════════════════════════════════════════════════════════════════════════════",
+    "",
+  ].join("\n");
+
   return [
     "Write the '" + (facts.title || domainKey) + "' report for this chart.",
     "Domain focus: " + (facts.focus || domainKey) + ".",
     "Divisional chart used: " + (facts.vargaLabel || "D1 + D9") + ".",
     "",
     ownerBlock,
+    clientBlock,
     exemplar,
     "",
     "FACTS PACKET (your only source of astrological truth):",
