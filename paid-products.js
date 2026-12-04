@@ -210,6 +210,22 @@
     Rahu:"throws an intensifying aspect across to",
     Ketu:"throws a detaching, loosening aspect across to",
   };
+  // Sign dignity (exaltation / own / debilitation). Rahu & Ketu are OMITTED — their dignity is
+  // disputed in the classical texts, so we never assert one.
+  const _DIGN = {
+    Sun:{exalt:"Aries",debil:"Libra",own:["Leo"]},
+    Moon:{exalt:"Taurus",debil:"Scorpio",own:["Cancer"]},
+    Mars:{exalt:"Capricorn",debil:"Cancer",own:["Aries","Scorpio"]},
+    Mercury:{exalt:"Virgo",debil:"Pisces",own:["Gemini","Virgo"]},
+    Jupiter:{exalt:"Cancer",debil:"Capricorn",own:["Sagittarius","Pisces"]},
+    Venus:{exalt:"Pisces",debil:"Virgo",own:["Taurus","Libra"]},
+    Saturn:{exalt:"Libra",debil:"Aries",own:["Capricorn","Aquarius"]},
+  };
+  function dignityOf(planet, sign){ const d=_DIGN[planet]; if(!d||!sign) return "";
+    if(d.exalt===sign) return "exalted"; if(d.debil===sign) return "debilitated"; if((d.own||[]).includes(sign)) return "own sign"; return ""; }
+  // Classical gochara (transit RESULTS) are read from the MOON sign. These are each planet's
+  // favourable houses counted from the natal Moon; 1st-from-Moon (over the Moon) is flagged apart.
+  const _GOCHARA_GOOD = { Jupiter:[2,5,7,9,11], Saturn:[3,6,11], Rahu:[3,6,11], Ketu:[3,6,11] };
   function _trDaysUntil(s){
     if(!s) return Infinity;
     const m = String(s).toLowerCase().match(/([a-z]{3})[a-z]*\s+(\d{4})/);
@@ -231,6 +247,10 @@
     const lagna = (ch.d1 && ch.d1.lagnaSign) || null;
     const dh = _DOMAIN_HOUSE[domainKey] || null;
     const word = _DOMAIN_WORD[domainKey] || "this area";
+    // natal Moon sign — the classical reference for transit RESULTS. Read from the chart, else derive
+    // it from any transit's engine-supplied houseFromMoon (sign minus (houseFromMoon-1)).
+    let moonSign = (ch.d1 && ch.d1.placements && ch.d1.placements.Moon && ch.d1.placements.Moon.sign) || null;
+    if(!moonSign){ const j=tr.jupiter||tr.rahu; if(j && j.sign && j.houseFromMoon){ const si=_TR_SIGNS.indexOf(j.sign); if(si>=0) moonSign=_TR_SIGNS[((si-(j.houseFromMoon-1))%12+12)%12]; } }
     const build = (planet, g, extra) => {
       if(!g || g.houseFromLagna==null) return null;
       const nowSign=g.sign||"", nowHouse=g.houseFromLagna, until=g.until||g.untilMonth||"";
@@ -238,11 +258,18 @@
       const shifting = days<=TRANSIT_LOOKAHEAD_DAYS && !!g.nextSign && !!lagna && _trHouseOf(g.nextSign,lagna)!=null;
       const nextSign = shifting ? g.nextSign : null;
       const nextHouse = shifting ? _trHouseOf(nextSign,lagna) : null;
+      const opSign = shifting ? nextSign : nowSign;
       const opHouse = shifting ? nextHouse : nowHouse;
       const asp = (_TR_ASPECT[planet]||[]).map(o=>((opHouse-1+o)%12)+1);
       const occ = !!(dh && opHouse===dh);
       const aspf = !!(dh && asp.includes(dh));
-      return { planet, nowSign, nowHouse, until, days, shifting, nextSign, nextHouse, opHouse, occ, aspf, touches:(occ||aspf), extra:(extra||""), word, dh };
+      // Moon frame (classical result): operative house from the natal Moon + favourability + over-Moon.
+      const hMoon = moonSign ? _trHouseOf(opSign, moonSign) : null;
+      const onMoon = hMoon===1;
+      const moonFav = hMoon!=null && (_GOCHARA_GOOD[planet]||[]).includes(hMoon);
+      const moonLabel = hMoon==null ? "" : (onMoon ? "over your Moon" : (moonFav ? "favourable" : "demanding"));
+      const dignity = dignityOf(planet, opSign);
+      return { planet, nowSign, nowHouse, until, days, shifting, nextSign, nextHouse, opSign, opHouse, asp, occ, aspf, touches:(occ||aspf), extra:(extra||""), word, dh, hMoon, onMoon, moonFav, moonLabel, dignity };
     };
     const rows=[]; let r;
     if((r=build("Jupiter", tr.jupiter))) rows.push(r);
@@ -255,28 +282,39 @@
     return rows.length ? rows : null;
   }
   function transitPosLine(r){
+    const dig = r.dignity ? (", "+r.dignity) : "";
     const now = r.nowSign+" ("+ord(r.nowHouse)+" house)"+(r.extra?(" · "+r.extra):"");
-    return (r.shifting && r.nextSign && r.nextHouse) ? (now+" → "+r.nextSign+" ("+ord(r.nextHouse)+" house) ~"+r.until) : (now+(r.until?(" · until "+r.until):""));
+    return (r.shifting && r.nextSign && r.nextHouse) ? (now+" → "+r.nextSign+" ("+ord(r.nextHouse)+" house"+dig+") ~"+r.until) : (now.replace(/\)$/, dig+")")+(r.until?(" · until "+r.until):""));
+  }
+  // Moon-frame clause (classical transit result): over the Moon, favourable, or demanding.
+  function _moonClause(r){
+    if(r.hMoon==null) return "";
+    if(r.onMoon) return " — and it crosses your natal Moon, a significant transit for the mind and emotions";
+    return r.moonFav ? " — a favourable transit read from your Moon" : " — a more testing transit read from your Moon";
   }
   function transitInsight(r){
     if(!r.touches) return null;
     const when = r.shifting ? ("from around "+r.until) : "now";
+    const subj = r.planet + (r.dignity ? (", "+r.dignity+" in "+r.opSign+",") : "");
     if(r.occ){
       const verb = r.shifting ? ("moves onto your "+ord(r.dh)+" house of "+r.word) : ("sits in your "+ord(r.dh)+" house of "+r.word);
-      return r.planet+" "+verb+" "+when+" — it "+_TR_OCC[r.planet]+".";
+      return subj+" "+verb+" "+when+_moonClause(r)+" — it "+_TR_OCC[r.planet]+".";
     }
-    return r.planet+" "+_TR_ASPV[r.planet]+" your "+ord(r.dh)+" house of "+r.word+" "+when+", from the "+ord(r.opHouse)+" — it "+_TR_OCC[r.planet]+".";
+    return subj+" "+_TR_ASPV[r.planet]+" your "+ord(r.dh)+" house of "+r.word+" "+when+", from the "+ord(r.opHouse)+_moonClause(r)+" — it "+_TR_OCC[r.planet]+".";
   }
-  const TRANSIT_NOTE_STR = "Positions are as of today; where a planet changes sign within about two months, the incoming sign is shown so you see the phase about to open. Rahu and Ketu always move together, exactly opposite each other. Regenerate the report to refresh these.";
+  const TRANSIT_NOTE_STR = "Positions are as of today; the incoming sign is shown when a shift falls within about two months, so you see the phase about to open. Transit results are read from your Moon sign (the classical rule); the house numbers are counted from your ascendant. Rahu and Ketu always move together, exactly opposite each other. Regenerate the report to refresh these.";
   function transitSectionHtml(domainKey){
     if(!ENABLE_TRANSIT_OVERLAY) return null;
     const rows = transitRows(domainKey); if(!rows) return null;
     const word = _DOMAIN_WORD[domainKey] || "this area";
     const touching = rows.filter(r=>r.touches);
-    const head = `<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Planet</th><th style="padding:5px 8px">Position (now → next shift)</th><th style="padding:5px 8px;white-space:nowrap">${esc(word)}?</th></tr>`;
+    const head = `<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Planet</th><th style="padding:5px 8px">Position (now → next shift)</th><th style="padding:5px 8px;white-space:nowrap">From your Moon</th><th style="padding:5px 8px;white-space:nowrap">${esc(word)}?</th></tr>`;
+    const moonCell = r => { if(!r.moonLabel) return `<span style="color:#b7ab8c">—</span>`;
+      const col = r.onMoon ? "#9a6a1f" : (r.moonFav ? "#5a7a3a" : "#9a5a2a");
+      return `<span style="color:${col};font-weight:${r.onMoon?700:400}">${esc(r.moonLabel)}</span>`; };
     const body = rows.map(r=>{
       const flag = r.touches ? `<span style="color:#8a6d1f;font-weight:700">● yes</span>` : `<span style="color:#b7ab8c">—</span>`;
-      return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(r.planet)}</td><td style="padding:5px 8px">${esc(transitPosLine(r))}</td><td style="padding:5px 8px;text-align:center">${flag}</td></tr>`;
+      return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(r.planet)}</td><td style="padding:5px 8px">${esc(transitPosLine(r))}</td><td style="padding:5px 8px;white-space:nowrap">${moonCell(r)}</td><td style="padding:5px 8px;text-align:center">${flag}</td></tr>`;
     }).join("");
     const lead = touching.length
       ? `<p style="margin:2px 0 8px">The slow planets set the long-range weather. What matters most for your <b>${esc(word)}</b> right now:</p>`
@@ -2101,11 +2139,11 @@
                 y += bl.length*(size+1) + 3;
               });
               y += 5;
-              const cPl=M+4, cPos=M+66, cFl=M+300, posW=cFl-cPos-8;
+              const cPl=M+4, cPos=M+58, cMoon=M+276, cFl=M+374, posW=cMoon-cPos-6;
               kbreak(20);
               doc.setFillColor(243,238,225); doc.rect(M, y, CW, 14, "F");
               doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(...WHYLBL);
-              doc.text("Planet",cPl+4,y+9); doc.text("Position (now / next shift)",cPos,y+9); doc.text(word+"?",cFl,y+9);
+              doc.text("Planet",cPl+4,y+9); doc.text("Position (now / next shift)",cPos,y+9); doc.text("From your Moon",cMoon,y+9); doc.text(word+"?",cFl,y+9);
               y += 14; doc.setFontSize(size-2.5);
               rows.forEach((r,i)=>{
                 const posL = doc.splitTextToSize(transitPosLine(r).replace(/→/g,"->"), posW);
@@ -2115,8 +2153,10 @@
                 const ty=y+9;
                 doc.setFont("helvetica","bold"); doc.setTextColor(...INK); doc.setFontSize(size-2.5); doc.text(r.planet, cPl+4, ty);
                 doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE); let py=ty; posL.forEach(l=>{ doc.text(l, cPos, py); py+=8; });
+                if(r.moonLabel){ doc.setFont("helvetica",r.onMoon?"bold":"normal"); doc.setTextColor(...(r.onMoon?[154,106,31]:(r.moonFav?[90,122,58]:[154,90,42]))); doc.text(r.moonLabel, cMoon, ty); }
+                else { doc.setTextColor(...MUTE); doc.text("-", cMoon, ty); }
                 if(r.touches){ doc.setFont("helvetica","bold"); doc.setTextColor(138,109,31); doc.text("yes", cFl, ty); }
-                else { doc.setTextColor(...MUTE); doc.text("-", cFl, ty); }
+                else { doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE); doc.text("-", cFl, ty); }
                 y += rh;
               });
               { y+=4; const nL=doc.splitTextToSize(TRANSIT_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
