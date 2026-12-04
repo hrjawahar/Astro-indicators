@@ -141,7 +141,7 @@
   }
   function chartIdentityHtml(facts){
     const items = chartIdentityParts(facts); if(!items) return "";
-    const pills = items.map(([k,v])=>`<span style="white-space:nowrap"><span style="color:#8a6d1f;font-weight:700">${esc(k)}:</span> ${esc(v)}</span>`).join(' <span style="color:#d8c38a">·</span> ');
+    const pills = items.map(([k,v])=>`<span style="white-space:nowrap"><span style="color:#8a6d1f;font-weight:700">${esc(k)}:</span> <span style="color:#5a4a2a">${esc(v)}</span></span>`).join(' <span style="color:#d8c38a">·</span> ');
     return `<div style="background:#fdf8ec;border:1px solid #e6d49f;border-radius:999px;padding:7px 16px;margin:10px auto 4px;font-size:.8rem;line-height:1.8;text-align:center;display:inline-block">${pills}</div>`;
   }
   // Deterministic Past · Present · Future Dasha table, built entirely from facts.dashaTiming.
@@ -1036,7 +1036,8 @@
           rows.forEach(r=>{
             const act=r.status==="active";
             const meLines=doc.splitTextToSize(String(r.meaning||""), meW);
-            const rh=Math.max(14, 5+meLines.length*8);
+            const thLines=doc.splitTextToSize(String(r.theme||""), cMe-cTh-8);  // wrap theme so long past-row themes don't run into the meaning column
+            const rh=Math.max(14, 5+Math.max(thLines.length, meLines.length)*8);
             kbreak(rh+2);
             if(act){ doc.setFillColor(253,248,236); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(200,157,60); doc.rect(M, y, 3, rh, "F"); }
             else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
@@ -1045,7 +1046,7 @@
             doc.text((act?"NOW  ":(r.status==="future"?"> ":""))+String(r.years||""), cTf+4, ty);
             doc.setFont("helvetica","normal");
             doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
-            doc.setTextColor(...MUTE); doc.text(String(r.theme||""), cTh, ty);
+            doc.setTextColor(...MUTE); let thy=ty; thLines.forEach(tl=>{ doc.text(tl, cTh, thy); thy+=8; });
             doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
             y+=rh;
           });
@@ -1899,7 +1900,8 @@
               rows.forEach(r=>{
                 const act=r.status==="active";
                 const meLines=doc.splitTextToSize(String(r.meaning||""), meW);
-                const rh=Math.max(14, 5+meLines.length*8);
+                const thLines=doc.splitTextToSize(String(r.theme||""), cMe-cTh-8);  // wrap theme so long past-row themes don't run into the meaning column
+                const rh=Math.max(14, 5+Math.max(thLines.length, meLines.length)*8);
                 kbreak(rh+2);
                 if(act){ doc.setFillColor(253,248,236); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(200,157,60); doc.rect(M, y, 3, rh, "F"); }
                 else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
@@ -1908,7 +1910,7 @@
                 doc.text((act?"NOW  ":(r.status==="future"?"> ":""))+String(r.years||""), cTf+4, ty);
                 doc.setFont("helvetica","normal");
                 doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
-                doc.setTextColor(...MUTE); doc.text(String(r.theme||""), cTh, ty);
+                doc.setTextColor(...MUTE); let thy=ty; thLines.forEach(tl=>{ doc.text(tl, cTh, thy); thy+=8; });
                 doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
                 y+=rh;
               });
