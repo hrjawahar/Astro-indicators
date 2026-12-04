@@ -264,9 +264,10 @@ function applyFourSectionLayout(sections, domainKey) {
     { re:/first half/i,                                                    bucket:2, rank:2 },
     { re:/second half/i,                                                   bucket:2, rank:3 },
     { re:/recurring lesson/i,                                             bucket:2, rank:4 },
-    { re:/partner your chart|siblings? & peer|raising & guiding|mind.?body stress|investment temperament|higher learning|global career|property, vehicles/i, bucket:2, rank:5 },
+    { re:/partner your chart|the partner|^\s*marriage & relationship|your (spouse|wife|husband)|siblings? & peer|raising & guiding|mind.?body stress|investment temperament|higher learning|global career|property, vehicles/i, bucket:2, rank:5 },
     { re:/timing/i,                                                        bucket:3, rank:1 },
     { re:/what you can change|agency matrix/i,                            bucket:4, rank:1 },
+    { re:/next 30 days|your next \d+ days/i,                               bucket:4, rank:1.5 },
     { re:/remedies|alignment/i,                                           bucket:4, rank:2 },
     { re:/closing note/i,                                                  bucket:4, rank:3 },
     { re:/^\s*appendix|technical chart proof/i,                            bucket:4, rank:4, rename:"Appendix — Technical Chart Proof", hardBreak:true },
@@ -293,26 +294,30 @@ function applyFourSectionLayout(sections, domainKey) {
     return { ...s, heading: role.rename, body };
   });
 
-  // 3) stable sort by (bucket, rank, original index); unclassified fall to the tail of bucket 4
+  // 3) assign bucket/rank. An UNCLASSIFIED section inherits the bucket+rank of the nearest
+  //    PRECEDING classified section (so a domain-flavoured heading the pattern table doesn't
+  //    recognise — e.g. marriage's "Marriage & Relationships: …" partner section — stays in the
+  //    writer's flow instead of being dumped to the tail of Act & Proof). Original index is the
+  //    final tiebreaker, preserving order among siblings that share a rank.
+  let curBucket = 1, curRank = 0;
   const order = list.map((s, idx) => {
     const role = roleOf(s);
-    return { s, idx, bucket: role ? role.bucket : 4, rank: role ? role.rank : 99 };
+    if (role) { curBucket = role.bucket; curRank = role.rank; }
+    return { s, idx, bucket: role ? role.bucket : curBucket, rank: role ? role.rank : curRank + 0.5 };
   });
   order.sort((a, b) => (a.bucket - b.bucket) || (a.rank - b.rank) || (a.idx - b.idx));
-  let out = order.map(o => o.s);
 
-  // 4) annotate each bucket's first section (badge) + any hard-break section (Appendix)
+  // 4) annotate each bucket's first section (badge) + any hard-break section (Appendix).
+  //    Uses the COMPUTED bucket (o.bucket) so an unclassified bucket-first section is badged right.
   const LABELS = { 1:"Snapshot", 2:"Life Arc", 3:"Timing", 4:"Act & Proof" };
   const seen = {};
-  out = out.map(s => {
+  return order.map(o => {
+    let s = o.s;
     const role = roleOf(s);
-    const b = role ? role.bucket : 4;
-    let o = s;
-    if (role && role.hardBreak) o = { ...o, _hardBreak: true };
-    if (!seen[b]) { seen[b] = true; o = { ...o, _sectionStart: { n: b, label: LABELS[b] } }; }
-    return o;
+    if (role && role.hardBreak) s = { ...s, _hardBreak: true };
+    if (!seen[o.bucket]) { seen[o.bucket] = true; s = { ...s, _sectionStart: { n: o.bucket, label: LABELS[o.bucket] } }; }
+    return s;
   });
-  return out;
 }
 
 // Strip reader-facing lines that carry leaked raw-field artifacts from a flag object. These
