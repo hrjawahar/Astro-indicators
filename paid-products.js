@@ -233,8 +233,17 @@
          ["4","Act & Proof","What you can change, and the chart sheet"]].map(s=>
          `<td valign="top" style="width:25%;background:#fdf9ef;border:1px solid #ecdcac;padding:8px 10px;text-align:center"><p style="margin:0;font-weight:bold;color:#b0821f;font-size:10pt">${s[0]} · ${esc4doc(s[1])}</p><p style="margin:4px 0 0;color:#6a6a6a;font-size:9pt;line-height:1.35">${esc4doc(s[2])}</p></td>`).join("")
       }</tr></table>`;
+      let _wFirstSec = true;
+      const _wBreak = `<br clear="all" style="mso-special-character:line-break;page-break-before:always">`;
       const bodyHtml = (sections||[]).map(sec=>{
         if(sec._divider){ return `<h1 style="color:#8a6d1f;border-bottom:2px solid #c9a84c;padding-bottom:4px;margin-top:28px">${esc4doc(sec.heading||"")}</h1>`; }
+        // numbered section badge (+ page break before sections 2-4) and Appendix hard-break
+        let pre = "";
+        if(sec._sectionStart){
+          pre = (_wFirstSec ? "" : _wBreak) +
+            `<p style="margin:14px 0 6px"><span style="background:#c9a84c;color:#ffffff;font-weight:bold;padding:1px 8px;font-size:11pt">&nbsp;${sec._sectionStart.n}&nbsp;</span> <span style="font-weight:bold;letter-spacing:.08em;color:#8a6d1f;font-size:10pt">${esc4doc(String(sec._sectionStart.label).toUpperCase())}</span></p>`;
+          _wFirstSec = false;
+        } else if(sec._hardBreak){ pre = _wBreak; }
         const mkw = (s)=>esc4doc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\*/g,"");
         const lines = String(sec.body||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean);
         let paras = "", whyBuf=[], ulBuf=[];
@@ -257,7 +266,7 @@
           else { flushWhy(); flushUl(); paras += `<p style="margin:0 0 10px;line-height:1.5;text-align:left">${mkw(p)}</p>`; }
         });
         flushWhy(); flushUl();
-        return `<h2 style="color:#b0821f;margin:18px 0 8px">${esc4doc(sec.heading||"")}</h2>${paras}`;
+        return pre + `<h2 style="color:#b0821f;margin:18px 0 8px">${esc4doc(sec.heading||"")}</h2>${paras}`;
       }).join("");
       const doc = `<!DOCTYPE html><html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>${esc4doc(title)}</title></head><body style="font-family:Calibri,Arial,sans-serif;color:#282828;font-size:11pt"><div style="text-align:center;margin-bottom:6px"><span style="color:#c9a84c;font-size:20pt;font-weight:bold">AstroIndicators</span></div><h1 style="text-align:center;margin:2px 0">${esc4doc(title)}</h1>${subtitle?`<p style="text-align:center;color:#666;margin:2px 0">${esc4doc(subtitle)}</p>`:""}<p style="text-align:center;color:#666;font-size:9pt">${esc4doc(fmtDOB(f0.dob,f0.tob)||"")} \u00b7 ${esc4doc(f0.place||"")}${cc?" \u00b7 Client ID "+esc4doc(cc):""}</p>${identityHtml?`<p style="text-align:center;margin:8px 0">${identityHtml}</p>`:""}<hr style="border:none;border-top:1px solid #c9a84c">${noteHtml}${chartTableHtml||""}${bodyHtml}<hr style="border:none;border-top:1px solid #ddd;margin-top:24px"><p style="font-size:8pt;color:#888;font-style:italic">${esc4doc(SC("wordDisc","This report is educational and self-reflective, offering indicative astrological insight, not professional advice or a guarantee of outcomes. Health-related content is not medical advice."))} \u00a9 2026 AstroIndicators \u00b7 astroindicators.com</p></body></html>`;
       // Real .docx (not HTML-renamed-.doc): opens correctly on phones and in Google Translate \u2192 Documents.
@@ -1620,6 +1629,9 @@
                                // (lower = fewer chars/page = larger font; more pages is fine in a flip book)
     const emitSection = (sec) => {
       const heading = esc(sec.heading||"");
+      const badge = sec._sectionStart
+        ? `<div style="display:flex;align-items:center;gap:9px;margin:2px 0 12px"><span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:5px;background:#c9a84c;color:#fff;font-weight:700;font-size:.82rem">${sec._sectionStart.n}</span><span style="font-weight:700;letter-spacing:.11em;font-size:.72rem;color:#8a6d1f">${esc(String(sec._sectionStart.label).toUpperCase())}</span></div>`
+        : "";
       const paras = normalizeMarks(sec.body).split(/\n\s*\n|\n/).map(s=>s.trim()).filter(Boolean);
       const total = paras.reduce((a,p)=>a+p.length+2, 0);
       // How many pages this section needs, then a BALANCED target per page so the
@@ -1645,6 +1657,7 @@
         const contHead = ci===0 ? heading : heading + (many ? " <span style=\"opacity:.55;font-size:.75em\">(continued)</span>" : "");
         const bodyHtml = reportBodyHtml(chunk, _idf);
         P.push(`<div class="pg"><div class="kick">${esc(title)}</div><div class="rule"></div>
+          ${ci===0 ? badge : ""}
           <h2>${contHead}</h2>
           <div class="bd">${bodyHtml}</div>
           <span class="pnum">${n++}</span></div>`);
@@ -2029,7 +2042,10 @@
         for(const ln of noteLines){ if(ln.t){ doc.setFont("helvetica",ln.b?"bold":"normal"); doc.setTextColor(...(ln.b?NOTETTL:[82,78,70])); doc.setFontSize(9.5); doc.text(ln.t, M+padX, ny); } ny+=lhN; }
         y += boxH + 16;
       })();
-      // ── 4-step reader roadmap band (mirrors the flipbook roadmap) ─────────────
+      // ── 4-step reader roadmap band + TOC page-ranges (mirrors the flipbook roadmap).
+      // The "pp. X–Y" line in each box is stamped AFTER the whole report is laid out
+      // (two-pass), since section start pages aren't known until the sections are drawn.
+      const tocSlots=[]; let tocPage=1;
       (function(){
         const steps=[["1","Snapshot","Your strengths, watch-points & inner blueprint"],
                      ["2","Life Arc","How this area shifts, first half to second"],
@@ -2039,7 +2055,7 @@
         doc.setFontSize(8);
         const descLines=steps.map(s=>doc.splitTextToSize(s[2], cw-12));
         const maxL=Math.max(1,...descLines.map(d=>d.length));
-        const bh=30 + maxL*9;
+        const bh=30 + maxL*9 + 12;   // +12 reserves the page-range line stamped later
         if(y+bh>FOOT) newPage();
         steps.forEach((s,i)=>{ const cx=M+i*(cw+gap);
           doc.setFillColor(253,249,239); doc.setDrawColor(236,220,172); doc.setLineWidth(0.5);
@@ -2048,7 +2064,9 @@
           doc.text(s[0]+" · "+s[1], cx+cw/2, y+15, {align:"center"});
           doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(106,106,106);
           let dy=y+26; (descLines[i]||[]).forEach(dl=>{ doc.text(dl, cx+cw/2, dy, {align:"center"}); dy+=9; });
+          tocSlots.push({ cx: cx+cw/2, y: y+bh-6 });
         });
+        tocPage=doc.internal.getNumberOfPages();
         y += bh + 18;
       })();
       // Comparison table renderer (called AFTER the first/context section)
@@ -2111,7 +2129,26 @@
           y+=16;
         } catch(_){}
       };
+      // numbered section badge (1 · Snapshot …) — a gold number pill + label + rule
+      const drawSectionBadge = (nnum, label) => {
+        y += 8; kbreak(40);
+        doc.setFillColor(201,168,76); doc.roundedRect(M, y, 24, 18, 3, 3, "F");
+        doc.setFont("helvetica","bold"); doc.setFontSize(11); doc.setTextColor(255,255,255);
+        doc.text(String(nnum), M+12, y+13, {align:"center"});
+        doc.setFont("helvetica","bold"); doc.setFontSize(12.5); doc.setTextColor(...BROWN);
+        doc.text(String(label||"").toUpperCase(), M+34, y+13);
+        y += 23; doc.setDrawColor(...GOLD); doc.setLineWidth(1); doc.line(M, y, W-M, y); y += 16;
+      };
+      const secStartPage = {}; let _firstSection = true;
       sections.forEach((sec) => {
+        if (sec && sec._sectionStart) {
+          if (!_firstSection) newPage();        // sections 2-4 open on a fresh page; section 1 flows after the roadmap
+          drawSectionBadge(sec._sectionStart.n, sec._sectionStart.label);
+          secStartPage[sec._sectionStart.n] = doc.internal.getNumberOfPages();
+        } else if (sec && sec._hardBreak) {
+          newPage();                            // Appendix starts clean (orphan fix)
+        }
+        _firstSection = false;
         const firstPara = (String(sec.body||"").split(/\n\s*\n|\n/).find(s=>s.trim())||"").length;
         sectionHeading(sec.heading||"", firstPara);
         bodyBlock(String(sec.body||""), 10.5, 10);
@@ -2131,6 +2168,17 @@
       const dL=doc.splitTextToSize(disc,W-M*2); doc.text(dL,M,y); y+=dL.length*11+4;
       doc.setFont("helvetica","normal");
       const pages=doc.internal.getNumberOfPages();
+      // ── two-pass TOC: stamp real page ranges into the page-1 roadmap boxes ──
+      try {
+        const st=[secStartPage[1]||1, secStartPage[2], secStartPage[3], secStartPage[4]];
+        const nextStart=i=>{ for(let k=i+1;k<4;k++){ if(st[k]) return st[k]; } return pages+1; };
+        doc.setPage(tocPage);
+        tocSlots.forEach((slot,i)=>{ const a=st[i]; if(!a) return;
+          const b=(i===3)?pages:(nextStart(i)-1);
+          const lbl=(a>=b)?("p. "+a):("pp. "+a+"–"+b);
+          doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(176,130,31);
+          doc.text(lbl, slot.cx, slot.y, {align:"center"}); });
+      } catch(_){}
       for(let i=1;i<=pages;i++){ doc.setPage(i);
         doc.setDrawColor(...TBLLINE); doc.setLineWidth(0.4); doc.line(M,H-46,W-M,H-46);
         if(i===pages){ // the re-reading note appears ONCE, as a closing line — not on every page

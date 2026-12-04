@@ -32,6 +32,15 @@ const ENABLE_FRONT_GLANCE = true;
 // to revert to the legacy order (halves first, action after 'Where the Charts Agree').
 const ENABLE_ACTION_FIRST = true;
 
+// FOUR_SECTION: group the finished sections into the 4 numbered reader sections that match the
+// Page-1 roadmap (1 Snapshot, 2 Life Arc, 3 Timing, 4 Act & Proof) — a POST-GENERATION pass on the
+// shared sections array (so flip/PDF/Word all restructure identically). It reorders by section role
+// (never by a domain's literal headings, so it generalises across all 10 domains), drops the
+// duplicate 'In Brief' box, trims+renames 'What This Means For You' to 'Core Strengths & Watch-Points',
+// and annotates each bucket's first section with ._sectionStart = {n,label} for the renderers to draw
+// the badge + a clean section break. The writer prompt is untouched. Set false to revert entirely.
+const ENABLE_FOUR_SECTION = true;
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.ANTHROPIC_API_KEY) return json({ error: "AI writer not configured (ANTHROPIC_API_KEY)." }, 500);
@@ -233,7 +242,77 @@ async function writeDomainReport(env, domainKey, facts, onProgress, audience) {
       if (!hasGlance) { const g = buildGlanceSummary(sections, "owner", domainKey); if (g) sections = [...sections, g]; }
     }
   }
+  if (ENABLE_FOUR_SECTION) sections = applyFourSectionLayout(sections, domainKey);
   return sections;
+}
+
+// ── FOUR-SECTION LAYOUT (post-generation, shared across flip/PDF/Word) ─────────────
+// Groups the finished sections into the 4 numbered reader sections that match the Page-1
+// roadmap, by section ROLE (so it holds across all 10 domains). Drops the duplicate
+// 'In Brief' box, trims+renames 'What This Means For You', reorders practical levers
+// before remedies, and tags each bucket's first section (and the Appendix) for the
+// renderers to draw a badge + clean break. Pure array transform; fully reversible.
+function applyFourSectionLayout(sections, domainKey) {
+  if (!Array.isArray(sections) || !sections.length) return sections;
+  const H = s => (s && s.heading ? String(s.heading) : "");
+  // role table: heading pattern → bucket (1-4) + rank within bucket (+ optional rename/trim/break)
+  const ROLES = [
+    { re:/at a glance|one[- ]?line verdict/i,                              bucket:1, rank:1 },
+    { re:/top questions/i,                                                 bucket:1, rank:2 },
+    { re:/what this means|core strengths/i,                               bucket:1, rank:3, rename:"Core Strengths & Watch-Points", trimIntro:true },
+    { re:/career compass/i,                                               bucket:2, rank:1 },
+    { re:/first half/i,                                                    bucket:2, rank:2 },
+    { re:/second half/i,                                                   bucket:2, rank:3 },
+    { re:/recurring lesson/i,                                             bucket:2, rank:4 },
+    { re:/partner your chart|siblings? & peer|raising & guiding|mind.?body stress|investment temperament|higher learning|global career|property, vehicles/i, bucket:2, rank:5 },
+    { re:/timing/i,                                                        bucket:3, rank:1 },
+    { re:/what you can change|agency matrix/i,                            bucket:4, rank:1 },
+    { re:/remedies|alignment/i,                                           bucket:4, rank:2 },
+    { re:/closing note/i,                                                  bucket:4, rank:3 },
+    { re:/^\s*appendix|technical chart proof/i,                            bucket:4, rank:4, rename:"Appendix — Technical Chart Proof", hardBreak:true },
+    { re:/reading the relationships/i,                                     bucket:4, rank:5 },
+    { re:/where the charts agree/i,                                        bucket:4, rank:6 },
+  ];
+  const DROP = /\bin brief\b/i;                 // the duplicate executive-summary box
+  const roleOf = s => ROLES.find(r => r.re.test(H(s))) || null;
+
+  // 1) drop the In-Brief duplicate
+  let list = sections.filter(s => !(s && DROP.test(H(s))));
+
+  // 2) rename + trim (drop duplicative leading prose, keep from the first structural marker)
+  list = list.map(s => {
+    const role = roleOf(s);
+    if (!role || !role.rename) return s;
+    let body = String(s.body || "");
+    if (role.trimIntro) {
+      const lines = body.split("\n");
+      let i = 0;
+      while (i < lines.length && !/^\s*(###|[-•]\s|»\s|★|\*\*)/.test(lines[i])) i++;
+      if (i > 0 && i < lines.length) body = lines.slice(i).join("\n").replace(/^\n+/, "");
+    }
+    return { ...s, heading: role.rename, body };
+  });
+
+  // 3) stable sort by (bucket, rank, original index); unclassified fall to the tail of bucket 4
+  const order = list.map((s, idx) => {
+    const role = roleOf(s);
+    return { s, idx, bucket: role ? role.bucket : 4, rank: role ? role.rank : 99 };
+  });
+  order.sort((a, b) => (a.bucket - b.bucket) || (a.rank - b.rank) || (a.idx - b.idx));
+  let out = order.map(o => o.s);
+
+  // 4) annotate each bucket's first section (badge) + any hard-break section (Appendix)
+  const LABELS = { 1:"Snapshot", 2:"Life Arc", 3:"Timing", 4:"Act & Proof" };
+  const seen = {};
+  out = out.map(s => {
+    const role = roleOf(s);
+    const b = role ? role.bucket : 4;
+    let o = s;
+    if (role && role.hardBreak) o = { ...o, _hardBreak: true };
+    if (!seen[b]) { seen[b] = true; o = { ...o, _sectionStart: { n: b, label: LABELS[b] } }; }
+    return o;
+  });
+  return out;
 }
 
 // Strip reader-facing lines that carry leaked raw-field artifacts from a flag object. These
@@ -324,6 +403,13 @@ function scrubArtifacts(sections, domainKey) {
       //       and "until"/"from"/"by" fused to a capitalised month/word ("untilMarch" → "until March").
       .replace(/([a-z])(\d{4})\b/g, "$1 $2")
       .replace(/\b(until|from|by|through|since)([A-Z][a-z])/g, "$1 $2")
+      // 1b-3. a letter glued to an OPENING bold marker ("act are**Jan 2026**" → "act are **Jan…");
+      //       fires only when the ** is immediately followed by an alphanumeric (an opening marker),
+      //       so a closing "**bold**" before a space/period and a line-start "**At a Glance**" are safe.
+      .replace(/([a-z,);])(\*\*(?=[A-Za-z0-9]))/g, "$1 $2")
+      // 1b-4. a mantra verb fused to its seed syllable ("chantOm Shukraya" → "chant Om Shukraya");
+      //       requires a Capital+lowercase after the verb, so "chant the mantra" (lowercase) is untouched.
+      .replace(/\b(chant|chanting|recite|reciting|intone|intoning|repeat|repeating)([A-Z][a-z])/g, "$1 $2")
       // 2. empty-parenthetical artifacts: "()", "( )", "(.)", "( . )" → removed
       .replace(/\(\s*\.?\s*\)/g, "")
       // 3. doubled-punctuation artifacts from empty interpolation: ";:", ",:", "..:" → ":"
