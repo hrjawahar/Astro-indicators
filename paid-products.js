@@ -1042,7 +1042,7 @@
             else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
             const ty=y+9;
             doc.setFont("helvetica",act?"bold":"normal"); doc.setTextColor(...(act?[138,109,31]:INK)); doc.setFontSize(size-2.5);
-            doc.text((act?"◀ NOW  ":(r.status==="future"?"▸ ":""))+String(r.years||""), cTf+4, ty);
+            doc.text((act?"NOW  ":(r.status==="future"?"> ":""))+String(r.years||""), cTf+4, ty);
             doc.setFont("helvetica","normal");
             doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
             doc.setTextColor(...MUTE); doc.text(String(r.theme||""), cTh, ty);
@@ -1055,7 +1055,9 @@
       }
       if (pg.indexOf("» ")===0){
         const whyLines=[]; let k=pi; doc.setFontSize(size-1.5);
-        for(; k<paras.length && paras[k].indexOf("» ")===0; k++){
+        for(; k<paras.length && paras[k].indexOf("» ")===0
+              && !/^»\s*TIMELINE\s*\|/i.test(paras[k])
+              && !/^\s*»?\s*DASHATABLE\b/i.test(paras[k]); k++){
           doc.splitTextToSize(paras[k].slice(2).replace(/\*/g,""), CW-26).forEach(x=>whyLines.push(x)); }
         const wlh=size+0.5; const panelH=16 + 10 + whyLines.length*wlh + 6;
         kbreak(panelH+6); y+=4;
@@ -1860,11 +1862,68 @@
             doc.setFont("helvetica","bold"); doc.setFontSize(size+1.5); doc.setTextColor(...THEMEINK);
             doc.text(L, M+18, y+30); y += bandH + 10; continue;
           }
+          // » TIMELINE | PAST: … | NOW: … | NEXT: …  → three tinted cards (Life-Arc band)
+          { const TLm = pg.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
+            if (TLm){
+              const segs=TLm[1].split("|").map(s=>s.trim()).filter(Boolean);
+              const cells=segs.map(s=>{ const m=s.match(/^([A-Za-z ]+):\s*(.+)$/); return m?{lbl:m[1].trim().toUpperCase(),txt:m[2].trim()}:{lbl:"",txt:s}; });
+              const n=cells.length||1; const gp=6; const colW=(CW-gp*(n-1))/n;
+              const FILLS={PAST:[243,238,225],NOW:[246,231,191],NEXT:[253,249,239]};
+              doc.setFontSize(size-2);
+              const bodyLines=cells.map(c=>doc.splitTextToSize(c.txt.replace(/\*/g,""), colW-10));
+              const maxBody=Math.max(1,...bodyLines.map(b=>b.length));
+              const tlh=size-0.5; const bandH=14 + maxBody*tlh + 8;
+              kbreak(bandH+8); y+=4;
+              cells.forEach((c,ci)=>{ const cx=M+ci*(colW+gp);
+                doc.setFillColor(...(FILLS[c.lbl]||[248,244,233])); doc.setDrawColor(...WHYLINE); doc.setLineWidth(0.4);
+                doc.roundedRect(cx, y, colW, bandH, 4,4, "FD");
+                doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(...WHYLBL);
+                doc.text(c.lbl, cx+8, y+12);
+                doc.setFont("helvetica","normal"); doc.setFontSize(size-2); doc.setTextColor(...INK);
+                let by=y+12+10; (bodyLines[ci]||[]).forEach(bl=>{ doc.text(bl, cx+8, by); by+=tlh; });
+              });
+              y += bandH + 8; continue;
+            }
+          }
+          // » DASHATABLE  → deterministic Past · Present · Future dasha table (NOW row highlighted)
+          if (/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(pg.replace(/^\s*[-•]\s*/,""))){
+            const dtf=(window.currentData&&window.currentData.analysis&&window.currentData.analysis.domainFacts&&window.currentData.analysis.domainFacts[domainKey])||null;
+            const rows=dashaTableRows(dtf);
+            if(rows.length>=2){
+              const cTf=M+4, cPh=M+120, cTh=M+212, cMe=M+306, meW=(W-M)-cMe-4;
+              y+=4; kbreak(22);
+              doc.setFillColor(243,238,225); doc.rect(M, y, CW, 15, "F");
+              doc.setFont("helvetica","bold"); doc.setTextColor(...WHYLBL); doc.setFontSize(7.5);
+              doc.text("Timeframe",cTf+4,y+10); doc.text("Phase",cPh,y+10); doc.text("Theme",cTh,y+10); doc.text("What it means",cMe,y+10);
+              y+=15; doc.setFontSize(size-2.5);
+              rows.forEach(r=>{
+                const act=r.status==="active";
+                const meLines=doc.splitTextToSize(String(r.meaning||""), meW);
+                const rh=Math.max(14, 5+meLines.length*8);
+                kbreak(rh+2);
+                if(act){ doc.setFillColor(253,248,236); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(200,157,60); doc.rect(M, y, 3, rh, "F"); }
+                else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
+                const ty=y+9;
+                doc.setFont("helvetica",act?"bold":"normal"); doc.setTextColor(...(act?[138,109,31]:INK)); doc.setFontSize(size-2.5);
+                doc.text((act?"NOW  ":(r.status==="future"?"> ":""))+String(r.years||""), cTf+4, ty);
+                doc.setFont("helvetica","normal");
+                doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
+                doc.setTextColor(...MUTE); doc.text(String(r.theme||""), cTh, ty);
+                doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
+                y+=rh;
+              });
+              y+=10;
+            }
+            continue;
+          }
           // » why-block — one filled gold panel around the whole consecutive run
           if (pg.indexOf("» ")===0){
             const whyLines=[]; let k=pi;
             doc.setFontSize(size-1.5);
-            for(; k<paras.length && paras[k].indexOf("» ")===0; k++){
+            // stop the run at a TIMELINE/DASHATABLE marker so it is never absorbed as why-text
+            for(; k<paras.length && paras[k].indexOf("» ")===0
+                  && !/^»\s*TIMELINE\s*\|/i.test(paras[k])
+                  && !/^\s*»?\s*DASHATABLE\b/i.test(paras[k]); k++){
               doc.splitTextToSize(paras[k].slice(2).replace(/\*/g,""), CW-26).forEach(x=>whyLines.push(x));
             }
             const wlh=size+0.5; const panelH=16 + 10 + whyLines.length*wlh + 6;
