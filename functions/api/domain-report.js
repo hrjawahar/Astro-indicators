@@ -263,7 +263,7 @@ function applyFourSectionLayout(sections, domainKey) {
     { re:/career compass/i,                                               bucket:2, rank:1 },
     { re:/first half/i,                                                    bucket:2, rank:2 },
     { re:/second half/i,                                                   bucket:2, rank:3 },
-    { re:/recurring lesson/i,                                             bucket:2, rank:4 },
+    { re:/recurring\b[\w\s-]*lesson/i,                                    bucket:2, rank:4 },  // "Recurring Lesson", "Recurring Health Lesson", …
     { re:/partner your chart|the partner|^\s*marriage & relationship|your (spouse|wife|husband)|siblings? & peer|raising & guiding|mind.?body stress|investment temperament|higher learning|global career|property, vehicles/i, bucket:2, rank:5 },
     { re:/timing/i,                                                        bucket:3, rank:1 },
     { re:/what you can change|agency matrix/i,                            bucket:4, rank:1 },

@@ -2140,13 +2140,18 @@
         y += 23; doc.setDrawColor(...GOLD); doc.setLineWidth(1); doc.line(M, y, W-M, y); y += 16;
       };
       const secStartPage = {}; let _firstSection = true;
+      // A section opens on a fresh page — EXCEPT when the current page is still nearly empty
+      // (e.g. the previous section's trailing 'why' box just spilled onto it). Forcing a break
+      // there would strand a mostly-blank page, so continue on it instead. ~230pt ≈ the top
+      // third of the usable height.
+      const needFreshPage = () => y > M + 230;
       sections.forEach((sec) => {
         if (sec && sec._sectionStart) {
-          if (!_firstSection) newPage();        // sections 2-4 open on a fresh page; section 1 flows after the roadmap
+          if (!_firstSection && needFreshPage()) newPage();   // section 1 flows after the roadmap
           drawSectionBadge(sec._sectionStart.n, sec._sectionStart.label);
           secStartPage[sec._sectionStart.n] = doc.internal.getNumberOfPages();
         } else if (sec && sec._hardBreak) {
-          newPage();                            // Appendix starts clean (orphan fix)
+          if (needFreshPage()) newPage();       // Appendix starts clean (orphan fix)
         }
         _firstSection = false;
         const firstPara = (String(sec.body||"").split(/\n\s*\n|\n/).find(s=>s.trim())||"").length;
