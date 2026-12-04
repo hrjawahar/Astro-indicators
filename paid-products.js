@@ -195,6 +195,11 @@
     Rahu:"intensifies and magnifies — steady, unhurried choices serve best",
     Ketu:"brings detachment and a quiet turn inward",
   };
+  // Plain house themes + a noun-phrase lead per planet — so a transit that does NOT touch the
+  // domain house still reads as an informative line (which house it IS lighting up, and how),
+  // rather than a repetitive "colours the season broadly".
+  const _HOUSE_THEME = { 1:"self & vitality", 2:"family & resources", 3:"courage & siblings", 4:"home & mother", 5:"creativity & children", 6:"work & health", 7:"partnership", 8:"change & depth", 9:"fortune & beliefs", 10:"career & standing", 11:"gains & networks", 12:"retreat & letting go" };
+  const _TR_GEN = { Jupiter:"A supportive, expansive influence", Saturn:"A call for patience and structure", Rahu:"An intensifying, magnifying influence", Ketu:"A detaching, inward influence" };
   function transitWeatherRows(domainKey){
     const ch = window.currentData && window.currentData.chart; if(!ch) return null;
     const tr = ch.transits || {};
@@ -210,7 +215,7 @@
       let note;
       if(dh && hL===dh)              note = "Moving through your "+ord(dh)+" house of "+word+" now — "+tone+" — colouring this period"+(until?(" through "+until):"")+".";
       else if(dh && asp.includes(dh)) note = "Reaching your "+ord(dh)+" house of "+word+" from the "+ord(hL)+(until?(", through "+until):"")+" — "+tone+".";
-      else                           note = "In your "+ord(hL)+" house"+(until?(" until "+until):"")+" — colouring the current season broadly rather than "+word+" directly.";
+      else                           note = (_TR_GEN[planet]||"An influence")+" in your "+ord(hL)+" house of "+(_HOUSE_THEME[hL]||"life")+(until?(", through "+until):"")+".";
       return { planet, sign:(g.sign||""), house:hL, until, extra:(extra||""), note };
     };
     const rows=[]; let r;
