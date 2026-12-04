@@ -184,62 +184,116 @@
   // period. It never issues its own dated forecast (the Dasha owns the dates). Fully reversible:
   // set ENABLE_TRANSIT_OVERLAY = false to remove it everywhere. No engine / writer / analyze change.
   const ENABLE_TRANSIT_OVERLAY = true;
+  const TRANSIT_LOOKAHEAD_DAYS = 60;   // within this of a sign-change, lead with the INCOMING position
   const _DOMAIN_HOUSE = { self:1, career:10, siblings:3, mother:4, children:5, health:6, marriage:7, wealth:2, fortune:9, foreign:12 };
   const _DOMAIN_WORD  = { self:"character & vitality", career:"career", siblings:"siblings & courage", mother:"home & mother", children:"children", health:"health", marriage:"marriage", wealth:"wealth & assets", fortune:"fortune & father", foreign:"foreign & relocation" };
   // Classical special aspects, matching the engine's own gochara convention (chart.js):
   //   Jupiter 5/7/9 (offsets 4,6,8); Saturn 3/7/10 (2,6,9); the nodes 7th only (6).
   const _TR_ASPECT = { Jupiter:[4,6,8], Saturn:[2,6,9], Rahu:[6], Ketu:[6] };
-  const _TR_TONE = {
-    Jupiter:"supportive and expansive",
-    Saturn:"asks for patience, structure and realism",
-    Rahu:"intensifies and magnifies — steady, unhurried choices serve best",
-    Ketu:"brings detachment and a quiet turn inward",
+  const _TR_SIGNS = ["Aries","Taurus","Gemini","Cancer","Leo","Virgo","Libra","Scorpio","Sagittarius","Capricorn","Aquarius","Pisces"];
+  const _TR_MON = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
+  // what a planet DOES when it sits on / aspects a house (insight, not "colour")
+  const _TR_OCC = {
+    Jupiter:"brings grace, protection and room to grow there",
+    Saturn:"brings testing, structure and slow, durable progress — it rewards patience over speed",
+    Rahu:"amplifies and unsettles — ambition runs high, but avoid shortcuts and over-reach",
+    Ketu:"brings release and detachment — a time to simplify and let go rather than grasp",
   };
-  // Plain house themes + a noun-phrase lead per planet — so a transit that does NOT touch the
-  // domain house still reads as an informative line (which house it IS lighting up, and how),
-  // rather than a repetitive "colours the season broadly".
-  const _HOUSE_THEME = { 1:"self & vitality", 2:"family & resources", 3:"courage & siblings", 4:"home & mother", 5:"creativity & children", 6:"work & health", 7:"partnership", 8:"change & depth", 9:"fortune & beliefs", 10:"career & standing", 11:"gains & networks", 12:"retreat & letting go" };
-  const _TR_GEN = { Jupiter:"A supportive, expansive influence", Saturn:"A call for patience and structure", Rahu:"An intensifying, magnifying influence", Ketu:"A detaching, inward influence" };
-  function transitWeatherRows(domainKey){
+  const _TR_ASPV = {
+    Jupiter:"casts its protective, expansive aspect onto",
+    Saturn:"casts a sobering, disciplining aspect onto",
+    Rahu:"throws an intensifying aspect across to",
+    Ketu:"throws a detaching, loosening aspect across to",
+  };
+  function _trDaysUntil(s){
+    if(!s) return Infinity;
+    const m = String(s).toLowerCase().match(/([a-z]{3})[a-z]*\s+(\d{4})/);
+    if(!m || _TR_MON[m[1]]==null) return Infinity;
+    return Math.round((new Date(Number(m[2]), _TR_MON[m[1]], 15) - new Date())/86400000);
+  }
+  function _trHouseOf(sign, lagna){
+    const si=_TR_SIGNS.indexOf(sign), li=_TR_SIGNS.indexOf(lagna);
+    return (si<0||li<0) ? null : ((si-li+12)%12)+1;
+  }
+  // Build one structured row per slow planet. "Operative" position = the INCOMING sign/house when a
+  // sign-change falls within TRANSIT_LOOKAHEAD_DAYS, else the current one — so a reader sees the phase
+  // about to open, not one closing in weeks. Relevance is graded against the domain house (occupies or
+  // aspects), using the operative position.
+  function transitRows(domainKey){
     const ch = window.currentData && window.currentData.chart; if(!ch) return null;
     const tr = ch.transits || {};
     const stc = (ch.saturnTransit && ch.saturnTransit.current) || null;
+    const lagna = (ch.d1 && ch.d1.lagnaSign) || null;
     const dh = _DOMAIN_HOUSE[domainKey] || null;
     const word = _DOMAIN_WORD[domainKey] || "this area";
-    const row = (planet, g, extra) => {
+    const build = (planet, g, extra) => {
       if(!g || g.houseFromLagna==null) return null;
-      const hL = g.houseFromLagna;
-      const until = g.until || g.untilMonth || "";
-      const asp = (_TR_ASPECT[planet]||[]).map(o => ((hL-1+o)%12)+1);
-      const tone = _TR_TONE[planet] || "";
-      let note;
-      if(dh && hL===dh)              note = "Moving through your "+ord(dh)+" house of "+word+" now — "+tone+" — colouring this period"+(until?(" through "+until):"")+".";
-      else if(dh && asp.includes(dh)) note = "Reaching your "+ord(dh)+" house of "+word+" from the "+ord(hL)+(until?(", through "+until):"")+" — "+tone+".";
-      else                           note = (_TR_GEN[planet]||"An influence")+" in your "+ord(hL)+" house of "+(_HOUSE_THEME[hL]||"life")+(until?(", through "+until):"")+".";
-      return { planet, sign:(g.sign||""), house:hL, until, extra:(extra||""), note };
+      const nowSign=g.sign||"", nowHouse=g.houseFromLagna, until=g.until||g.untilMonth||"";
+      const days=_trDaysUntil(until);
+      const shifting = days<=TRANSIT_LOOKAHEAD_DAYS && !!g.nextSign && !!lagna && _trHouseOf(g.nextSign,lagna)!=null;
+      const nextSign = shifting ? g.nextSign : null;
+      const nextHouse = shifting ? _trHouseOf(nextSign,lagna) : null;
+      const opHouse = shifting ? nextHouse : nowHouse;
+      const asp = (_TR_ASPECT[planet]||[]).map(o=>((opHouse-1+o)%12)+1);
+      const occ = !!(dh && opHouse===dh);
+      const aspf = !!(dh && asp.includes(dh));
+      return { planet, nowSign, nowHouse, until, days, shifting, nextSign, nextHouse, opHouse, occ, aspf, touches:(occ||aspf), extra:(extra||""), word, dh };
     };
     const rows=[]; let r;
-    if((r=row("Jupiter", tr.jupiter))) rows.push(r);
+    if((r=build("Jupiter", tr.jupiter))) rows.push(r);
     if(stc){
       const satExtra = stc.state==="sade_sati" ? ("Sade Sati · "+(stc.phase||"")) : stc.state==="kantaka" ? "Kantaka Shani" : stc.state==="ashtama" ? "Ashtama Shani" : "";
-      if((r=row("Saturn", { sign:stc.sign, houseFromLagna:stc.houseFromLagna, untilMonth:stc.untilMonth }, satExtra))) rows.push(r);
+      if((r=build("Saturn", { sign:stc.sign, houseFromLagna:stc.houseFromLagna, untilMonth:stc.untilMonth, nextSign:stc.nextSign }, satExtra))) rows.push(r);
     }
-    if((r=row("Rahu", tr.rahu))) rows.push(r);
-    if((r=row("Ketu", tr.ketu))) rows.push(r);
+    if((r=build("Rahu", tr.rahu))) rows.push(r);
+    if((r=build("Ketu", tr.ketu))) rows.push(r);
     return rows.length ? rows : null;
   }
-  const TRANSIT_NOTE_STR = "These are the slow planets' positions as of today — the current weather over your Dasha season above. They colour how this period is lived; they are not a separate forecast. Because they move faster than the Dasha, regenerate the report to refresh them.";
-  function transitWeatherHtml(domainKey){
-    if(!ENABLE_TRANSIT_OVERLAY) return "";
-    const rows = transitWeatherRows(domainKey); if(!rows) return "";
-    const head = `<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Slow planet</th><th style="padding:5px 8px">Where it is now</th><th style="padding:5px 8px">Through</th><th style="padding:5px 8px">How it colours this period</th></tr>`;
+  function transitPosLine(r){
+    const now = r.nowSign+" ("+ord(r.nowHouse)+" house)"+(r.extra?(" · "+r.extra):"");
+    return (r.shifting && r.nextSign && r.nextHouse) ? (now+" → "+r.nextSign+" ("+ord(r.nextHouse)+" house) ~"+r.until) : (now+(r.until?(" · until "+r.until):""));
+  }
+  function transitInsight(r){
+    if(!r.touches) return null;
+    const when = r.shifting ? ("from around "+r.until) : "now";
+    if(r.occ){
+      const verb = r.shifting ? ("moves onto your "+ord(r.dh)+" house of "+r.word) : ("sits in your "+ord(r.dh)+" house of "+r.word);
+      return r.planet+" "+verb+" "+when+" — it "+_TR_OCC[r.planet]+".";
+    }
+    return r.planet+" "+_TR_ASPV[r.planet]+" your "+ord(r.dh)+" house of "+r.word+" "+when+", from the "+ord(r.opHouse)+" — it "+_TR_OCC[r.planet]+".";
+  }
+  const TRANSIT_NOTE_STR = "Positions are as of today; where a planet changes sign within about two months, the incoming sign is shown so you see the phase about to open. Rahu and Ketu always move together, exactly opposite each other. Regenerate the report to refresh these.";
+  function transitSectionHtml(domainKey){
+    if(!ENABLE_TRANSIT_OVERLAY) return null;
+    const rows = transitRows(domainKey); if(!rows) return null;
+    const word = _DOMAIN_WORD[domainKey] || "this area";
+    const touching = rows.filter(r=>r.touches);
+    const head = `<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Planet</th><th style="padding:5px 8px">Position (now → next shift)</th><th style="padding:5px 8px;white-space:nowrap">${esc(word)}?</th></tr>`;
     const body = rows.map(r=>{
-      const where = esc(r.sign)+" · your "+ord(r.house)+" house"+(r.extra?` <span style="color:#9a7b2a">(${esc(r.extra)})</span>`:"");
-      return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(r.planet)}</td><td style="padding:5px 8px">${where}</td><td style="padding:5px 8px;white-space:nowrap">${esc(r.until)}</td><td style="padding:5px 8px">${esc(r.note)}</td></tr>`;
+      const flag = r.touches ? `<span style="color:#8a6d1f;font-weight:700">● yes</span>` : `<span style="color:#b7ab8c">—</span>`;
+      return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(r.planet)}</td><td style="padding:5px 8px">${esc(transitPosLine(r))}</td><td style="padding:5px 8px;text-align:center">${flag}</td></tr>`;
     }).join("");
-    const title = `<div style="margin:16px 0 4px;font-weight:700;color:#8a6d1f;font-size:.9rem">The sky over your current period — transit weather</div>`;
-    const note = `<div style="margin:4px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic">${esc(TRANSIT_NOTE_STR)}</div>`;
-    return title + `<table style="width:100%;border-collapse:collapse;font-size:.74rem;line-height:1.3;margin:4px 0">${head}${body}</table>` + note;
+    const lead = touching.length
+      ? `<p style="margin:2px 0 8px">The slow planets set the long-range weather. What matters most for your <b>${esc(word)}</b> right now:</p>`
+      : `<p style="margin:2px 0 8px">The slow planets set the long-range weather. In this window none of them touch your <b>${esc(word)}</b> house directly — they shape the broader backdrop below rather than this area.</p>`;
+    const insights = touching.length
+      ? `<ul style="margin:4px 0 8px;padding-left:18px">${touching.map(r=>`<li style="margin:3px 0">${esc(transitInsight(r))}</li>`).join("")}</ul>`
+      : "";
+    const table = `<table style="width:100%;border-collapse:collapse;font-size:.74rem;line-height:1.3;margin:6px 0">${head}${body}</table>`;
+    const note = `<div style="margin:6px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic">${esc(TRANSIT_NOTE_STR)}</div>`;
+    return lead + insights + table + note;
+  }
+  // Insert "Planet Transitions" as its OWN section right after the Timing section. Done client-side
+  // (post-translation) so the marker never passes through translation; skipped when no transit data.
+  function withTransitSection(sections, domainKey){
+    if(!ENABLE_TRANSIT_OVERLAY || !Array.isArray(sections) || !domainKey) return sections;
+    if(!transitRows(domainKey)) return sections;
+    if(sections.some(s=>s && /^\s*»?\s*TRANSITTABLE/i.test(String(s.body||"")))) return sections;
+    const out = sections.slice();
+    const sec = { heading:"Planet Transitions — Jupiter, Saturn, Rahu and Ketu", body:"» TRANSITTABLE" };
+    const ti = out.findIndex(s=>s && /timing/i.test(String(s.heading||"")));
+    if(ti<0) out.push(sec); else out.splice(ti+1, 0, sec);
+    return out;
   }
   function price(key, fallback){ return (window.APP_CONFIG?.prices?.[key]) ?? fallback; }
   // Referral & Reward: the buyer's friendly Client ID (from referral-ui.js).
@@ -284,6 +338,7 @@
   function esc4doc(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
   function exportWordDoc(fileBase, title, subtitle, sections, chartTableHtml, identityHtml, docFacts){
     try{
+      sections = withTransitSection(sections, _domCtx && _domCtx.domainKey);
       const f0 = (window.currentData && window.currentData.form) || {};
       const cc = clientCode();
       const noteHtml = `<div style="background:#fbf6e6;border:1px solid #e2cf8f;border-radius:8px;padding:12px 14px;margin:14px 0">
@@ -323,7 +378,8 @@
         lines.forEach(p=>{
           const TLm=p.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
           if(TLm){ flushWhy(); flushUl(); paras += TLW(TLm[1]); }
-          else if(/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += dashaTableHtml(docFacts); paras += transitWeatherHtml(_domCtx && _domCtx.domainKey); }
+          else if(/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += dashaTableHtml(docFacts); }
+          else if(/^\s*\**\s*»?\s*\**\s*TRANSITTABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += (transitSectionHtml(_domCtx && _domCtx.domainKey) || ""); }
           else if(p.indexOf("» ")===0){ flushUl(); whyBuf.push(mkw(p.slice(2))); }
           else if(p.indexOf("### ")===0){ flushWhy(); flushUl(); paras += `<p style="margin:12px 0 4px;font-weight:bold;color:#b0821f;font-size:12pt">${mkw(p.slice(4))}</p>`; }
           else if(p.indexOf("- ")===0){ flushWhy(); ulBuf.push(mkw(p.slice(2))); }
@@ -778,7 +834,8 @@
     paras.forEach(p => {
       const TL = p.replace(/\*/g,"").replace(/^\s*[-•]\s*/,"").trim().match(/^»\s*TIMELINE\s*\|(.+)$/i);
       if (TL) { flushWhy(); flushUl(); bodyHtml += timelineBarHtml(TL[1]); return; }
-      if (/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += dashaTableHtml(facts); bodyHtml += transitWeatherHtml(_domCtx && _domCtx.domainKey); return; }
+      if (/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += dashaTableHtml(facts); return; }
+      if (/^\s*\**\s*»?\s*\**\s*TRANSITTABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += (transitSectionHtml(_domCtx && _domCtx.domainKey) || ""); return; }
       if (p.indexOf("» ") === 0) { flushUl(); techBuf.push(mk(p.slice(2))); }
       else if (p.indexOf("### ") === 0) { flushWhy(); flushUl(); const sh = splitHeading(p.slice(4)); bodyHtml += `<div style="font-weight:700;color:#5A4410;font-size:1.05em;margin:14px 0 4px">${mk(sh.head)}</div>`; if (sh.rest) bodyHtml += `<p style="margin:6px 0">${mk(sh.rest)}</p>`; }
       else if (p.indexOf("- ") === 0) { flushWhy(); ulBuf.push(mk(p.slice(2))); }
@@ -1662,6 +1719,7 @@
   }
 
   function domainSectionsToPages(domainKey, sections) {
+    sections = withTransitSection(sections, domainKey);
     const f0 = (window.currentData && window.currentData.form) || {};
     const _idf = (window.currentData && window.currentData.analysis && window.currentData.analysis.domainFacts && window.currentData.analysis.domainFacts[domainKey]) || null;
     const title = (DOMAIN_LABELS[domainKey]||"Domain") + " Blueprint";
@@ -1867,6 +1925,7 @@
 
   function exportDomainPDF(domainKey, sections) {
     if (!window.jspdf || !window.jspdf.jsPDF) { alert("PDF library not loaded. Refresh and retry."); return; }
+    sections = withTransitSection(sections, domainKey);
     try {
       const jsPDF = window.jspdf.jsPDF;
       const doc = new jsPDF({ unit:"pt", format:"a4" });
@@ -2006,42 +2065,57 @@
                 doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
                 let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
                 y += 9+nL.length*8.5; }
-              // ── transit weather overlay (corroboration) — right under the dasha note ──
-              if (ENABLE_TRANSIT_OVERLAY) {
-                const twr = transitWeatherRows(domainKey);
-                if (twr) {
-                  y += 12; kbreak(34);
-                  doc.setFont("helvetica","bold"); doc.setFontSize(size-1); doc.setTextColor(...WHYLBL);
-                  doc.text("The sky over your current period — transit weather", M, y); y += 5;
-                  doc.setDrawColor(...GOLD); doc.setLineWidth(0.8); doc.line(M, y, M+90, y); y += 12;
-                  const cPl=M+4, cWh=M+74, cTh=M+208, cHow=M+262, whW=cTh-cWh-6, howW=(W-M)-cHow-4;
-                  doc.setFillColor(243,238,225); doc.rect(M, y, CW, 14, "F");
-                  doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(...WHYLBL);
-                  doc.text("Planet",cPl+4,y+9); doc.text("Where now",cWh,y+9); doc.text("Through",cTh,y+9); doc.text("How it colours this period",cHow,y+9);
-                  y += 14; doc.setFontSize(size-2.5);
-                  twr.forEach((r,i)=>{
-                    const whStr = r.sign+" · your "+ord(r.house)+" house"+(r.extra?(" ("+r.extra+")"):"");
-                    const whLines = doc.splitTextToSize(whStr, whW);
-                    const howLines = doc.splitTextToSize(r.note, howW);
-                    const rh = Math.max(14, 5 + Math.max(whLines.length, howLines.length)*8);
-                    kbreak(rh+2);
-                    if(i%2===1){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
-                    const ty=y+9;
-                    doc.setFont("helvetica","bold"); doc.setTextColor(...INK); doc.setFontSize(size-2.5); doc.text(r.planet, cPl+4, ty);
-                    doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE);
-                    let wy=ty; whLines.forEach(l=>{ doc.text(l, cWh, wy); wy+=8; });
-                    doc.setTextColor(...MUTE); doc.text(String(r.until||""), cTh, ty);
-                    doc.setTextColor(...INK); let hy=ty; howLines.forEach(l=>{ doc.text(l, cHow, hy); hy+=8; });
-                    y += rh;
-                  });
-                  { y+=4; const nL2=doc.splitTextToSize(TRANSIT_NOTE_STR, CW-18); kbreak(12+nL2.length*8.5);
-                    doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL2.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL2.length*8.5, "F");
-                    doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
-                    let ny2=y+11; nL2.forEach(l=>{ doc.text(l, M+9, ny2); ny2+=8.5; }); doc.setFont("helvetica","normal");
-                    y += 9+nL2.length*8.5; }
-                }
-              }
               y+=10;
+            }
+            continue;
+          }
+          // » TRANSITTABLE → Planet Transitions (look-ahead + aspects + domain relevance)
+          if (/^\s*\**\s*»?\s*\**\s*TRANSITTABLE\b/i.test(pg.replace(/^\s*[-•]\s*/,""))){
+            const rows = (typeof transitRows==="function") ? transitRows(domainKey) : null;
+            if (rows) {
+              const word = _DOMAIN_WORD[domainKey] || "this area";
+              const touching = rows.filter(r=>r.touches);
+              y += 2;
+              doc.setFont("helvetica","normal"); doc.setFontSize(size-1); doc.setTextColor(...INK);
+              const leadStr = touching.length
+                ? ("The slow planets set the long-range weather. What matters most for your "+word+" right now:")
+                : ("The slow planets set the long-range weather. In this window none touch your "+word+" house directly — they shape the broader backdrop below.");
+              const leadL = doc.splitTextToSize(leadStr, CW); kbreak(leadL.length*(size+2)+6);
+              leadL.forEach(l=>{ doc.text(l, M, y+(size-1)); y += (size+2); });
+              y += 2;
+              touching.forEach(r=>{
+                const t = transitInsight(r); if(!t) return;
+                const bl = doc.splitTextToSize(t, CW-14); kbreak(bl.length*(size+1)+4);
+                doc.setFillColor(...GOLD); doc.circle(M+4, y+(size-4), 1.3, "F");
+                doc.setTextColor(...INK); doc.setFont("helvetica","normal"); doc.setFontSize(size-1);
+                let by=y+(size-1); bl.forEach(l=>{ doc.text(l, M+12, by); by+=(size+1); });
+                y += bl.length*(size+1) + 3;
+              });
+              y += 5;
+              const cPl=M+4, cPos=M+66, cFl=M+300, posW=cFl-cPos-8;
+              kbreak(20);
+              doc.setFillColor(243,238,225); doc.rect(M, y, CW, 14, "F");
+              doc.setFont("helvetica","bold"); doc.setFontSize(7.5); doc.setTextColor(...WHYLBL);
+              doc.text("Planet",cPl+4,y+9); doc.text("Position (now / next shift)",cPos,y+9); doc.text(word+"?",cFl,y+9);
+              y += 14; doc.setFontSize(size-2.5);
+              rows.forEach((r,i)=>{
+                const posL = doc.splitTextToSize(transitPosLine(r).replace(/→/g,"->"), posW);
+                const rh = Math.max(14, 5 + posL.length*8);
+                kbreak(rh+2);
+                if(i%2===1){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
+                const ty=y+9;
+                doc.setFont("helvetica","bold"); doc.setTextColor(...INK); doc.setFontSize(size-2.5); doc.text(r.planet, cPl+4, ty);
+                doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE); let py=ty; posL.forEach(l=>{ doc.text(l, cPos, py); py+=8; });
+                if(r.touches){ doc.setFont("helvetica","bold"); doc.setTextColor(138,109,31); doc.text("yes", cFl, ty); }
+                else { doc.setTextColor(...MUTE); doc.text("-", cFl, ty); }
+                y += rh;
+              });
+              { y+=4; const nL=doc.splitTextToSize(TRANSIT_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
+                doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
+                doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
+                let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
+                y += 9+nL.length*8.5; }
+              y += 8;
             }
             continue;
           }
