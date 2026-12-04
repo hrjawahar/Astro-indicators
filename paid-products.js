@@ -159,6 +159,11 @@
     const sy=(w)=>{const m=String(w&&w.years||"").match(/(\d{4})/);return m?+m[1]:9999;};
     (Array.isArray(dt.forwardADs)?dt.forwardADs:[]).filter(w=>w&&w.years&&!w.current).slice().sort((a,b)=>sy(a)-sy(b)).slice(0,3)
       .forEach(w=>rows.push({ years:w.years, phase:w.md+"–"+w.ad, theme:th(w.ad), meaning:mn(w.ad), status:"future" }));
+    // 60-day look-ahead: if the current sub-period ends within ~2 months, flag it as closing and
+    // mark the next sub-period as the one about to open (a reader cares about the incoming phase).
+    const _du=(s)=>{ if(!s) return Infinity; const m=String(s).toLowerCase().match(/([a-z]{3})[a-z]*\s+(\d{4})/); const MO={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11}; return (!m||MO[m[1]]==null)?Infinity:Math.round((new Date(+m[2],MO[m[1]],15)-new Date())/86400000); };
+    const _act=rows.find(r=>r.status==="active");
+    if(_act && _act.until && _du(_act.until)<=60){ _act.endingSoon=true; const _fut=rows.find(r=>r.status==="future"); if(_fut) _fut.openingSoon=true; }
     return rows;
   }
   function dashaActiveUntil(facts){ const dt=facts&&facts.dashaTiming; return (dt&&dt.currentAD&&dt.currentAD.until)||""; }
@@ -166,9 +171,9 @@
     const rows = dashaTableRows(facts); if(rows.length<2) return "";
     const head=`<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Timeframe</th><th style="padding:5px 8px">Phase</th><th style="padding:5px 8px">Theme</th><th style="padding:5px 8px">What it means</th></tr>`;
     const body=rows.map(r=>{ const act=r.status==="active";
-      const bg=act?"background:#fdf8ec;border-left:3px solid #c89d3c":(r.status==="past"?"background:#faf8f3":"");
-      const lab=act?`<b style="color:#8a6d1f">◀ NOW · </b>`:(r.status==="future"?`<span style="color:#9a8a5a">▸ </span>`:`<span style="color:#b8b0a0">· </span>`);
-      return `<tr style="${bg};font-weight:${act?600:400};border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap">${lab}${esc(r.years)}</td><td style="padding:5px 8px;white-space:nowrap">${esc(r.phase)}</td><td style="padding:5px 8px">${esc(r.theme)}</td><td style="padding:5px 8px">${esc(r.meaning)}</td></tr>`;
+      const bg=act?"background:#fdf8ec;border-left:3px solid #c89d3c":(r.openingSoon?"background:#fbf6ea;border-left:3px solid #e0cf9a":(r.status==="past"?"background:#faf8f3":""));
+      const lab=act?`<b style="color:#8a6d1f">◀ NOW${r.endingSoon?" · ending":" ·"} </b>`:(r.openingSoon?`<b style="color:#9a7b2a">▸ opening soon · </b>`:(r.status==="future"?`<span style="color:#9a8a5a">▸ </span>`:`<span style="color:#b8b0a0">· </span>`));
+      return `<tr style="${bg};font-weight:${act||r.openingSoon?600:400};border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap">${lab}${esc(r.years)}</td><td style="padding:5px 8px;white-space:nowrap">${esc(r.phase)}</td><td style="padding:5px 8px">${esc(r.theme)}</td><td style="padding:5px 8px">${esc(r.meaning)}</td></tr>`;
     }).join("");
     const note=`<div style="margin:2px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic"><b style="font-style:normal;color:#8a6d1f">Reading the road ahead — </b>your current period is described in full above; the periods that follow are mapped so you can see the shape of the road. Each one's close-up reading is written when that period actually opens — so when you regenerate this report after your next period begins, this section deepens to match where you then stand.</div>`;
     return `<table style="width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.3;margin:8px 0 4px">${head}${body}</table>${note}`;
@@ -1175,12 +1180,14 @@
             const rh=Math.max(14, 5+Math.max(thLines.length, meLines.length)*8);
             kbreak(rh+2);
             if(act){ doc.setFillColor(253,248,236); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(200,157,60); doc.rect(M, y, 3, rh, "F"); }
+            else if(r.openingSoon){ doc.setFillColor(251,246,234); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(224,207,154); doc.rect(M, y, 3, rh, "F"); }
             else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
-            const ty=y+9;
-            doc.setFont("helvetica",act?"bold":"normal"); doc.setTextColor(...(act?[138,109,31]:INK)); doc.setFontSize(size-2.5);
-            doc.text((act?"NOW  ":(r.status==="future"?"> ":""))+String(r.years||""), cTf+4, ty);
+            const ty=y+9; const emph=act||r.openingSoon;
+            doc.setFont("helvetica",emph?"bold":"normal"); doc.setTextColor(...(emph?[138,109,31]:INK)); doc.setFontSize(size-2.5);
+            const lbl = act?("NOW"+(r.endingSoon?" · ending ":"  ")) : (r.openingSoon?"> opening soon ":(r.status==="future"?"> ":""));
+            doc.text(lbl+String(r.years||""), cTf+4, ty);
             doc.setFont("helvetica","normal");
-            doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
+            doc.setTextColor(...(emph?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
             doc.setTextColor(...MUTE); let thy=ty; thLines.forEach(tl=>{ doc.text(tl, cTh, thy); thy+=8; });
             doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
             y+=rh;
@@ -2050,12 +2057,14 @@
                 const rh=Math.max(14, 5+Math.max(thLines.length, meLines.length)*8);
                 kbreak(rh+2);
                 if(act){ doc.setFillColor(253,248,236); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(200,157,60); doc.rect(M, y, 3, rh, "F"); }
+                else if(r.openingSoon){ doc.setFillColor(251,246,234); doc.rect(M, y, CW, rh, "F"); doc.setFillColor(224,207,154); doc.rect(M, y, 3, rh, "F"); }
                 else if(r.status==="past"){ doc.setFillColor(250,248,243); doc.rect(M, y, CW, rh, "F"); }
-                const ty=y+9;
-                doc.setFont("helvetica",act?"bold":"normal"); doc.setTextColor(...(act?[138,109,31]:INK)); doc.setFontSize(size-2.5);
-                doc.text((act?"NOW  ":(r.status==="future"?"> ":""))+String(r.years||""), cTf+4, ty);
+                const ty=y+9; const emph=act||r.openingSoon;
+                doc.setFont("helvetica",emph?"bold":"normal"); doc.setTextColor(...(emph?[138,109,31]:INK)); doc.setFontSize(size-2.5);
+                const lbl = act?("NOW"+(r.endingSoon?" · ending ":"  ")) : (r.openingSoon?"> opening soon ":(r.status==="future"?"> ":""));
+                doc.text(lbl+String(r.years||""), cTf+4, ty);
                 doc.setFont("helvetica","normal");
-                doc.setTextColor(...(act?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
+                doc.setTextColor(...(emph?[138,109,31]:INK)); doc.text(String(r.phase||""), cPh, ty);
                 doc.setTextColor(...MUTE); let thy=ty; thLines.forEach(tl=>{ doc.text(tl, cTh, thy); thy+=8; });
                 doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
                 y+=rh;

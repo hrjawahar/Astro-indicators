@@ -1155,11 +1155,32 @@ function buildUserPrompt(domainKey, facts, audience) {
     "",
   ].join("\n") : "";
 
+  // 60-day look-ahead: when the current sub-period ends within ~2 months, instruct the writer to lead
+  // with the INCOMING sub-period as operative (a reader wants the phase about to open, not one closing).
+  // Computed here because the writer has no clock; fires only inside the window, so otherwise harmless.
+  let adLookahead = "";
+  try {
+    const ca = facts.dashaTiming && facts.dashaTiming.currentAD, until = ca && ca.until;
+    const m = until && String(until).toLowerCase().match(/([a-z]{3})[a-z]*\s+(\d{4})/);
+    const MO = { jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11 };
+    if (m && MO[m[1]] != null) {
+      const days = Math.round((new Date(+m[2], MO[m[1]], 15) - new Date()) / 86400000);
+      if (days <= 60 && days > -40) {
+        const fwd = (facts.dashaTiming.forwardADs || []).find(w => w && w.years && !w.current);
+        const next = fwd ? (fwd.md + "–" + fwd.ad + " (" + fwd.years + ")") : "the next sub-period";
+        adLookahead = "LOOK-AHEAD (the current sub-period " + ca.md + "–" + ca.ad + " ends around " + until +
+          ", within ~2 months): in the NOW paragraph, say plainly this sub-phase is closing and give MORE weight to the INCOMING sub-period " +
+          next + " as the phase about to open — what it brings and how to ready for it — so the reader reads about where they are heading, not a chapter nearly over. A strong probability, never a dated certainty.";
+      }
+    }
+  } catch (_) {}
+
   return [
     "Write the '" + (facts.title || domainKey) + "' report for this chart.",
     "Domain focus: " + (facts.focus || domainKey) + ".",
     "Divisional chart used: " + (facts.vargaLabel || "D1 + D9") + ".",
     "",
+    adLookahead,
     ownerBlock,
     clientBlock,
     qaBlock,
