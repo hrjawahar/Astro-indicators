@@ -170,8 +170,12 @@
       const lab=act?`<b style="color:#8a6d1f">◀ NOW · </b>`:(r.status==="future"?`<span style="color:#9a8a5a">▸ </span>`:`<span style="color:#b8b0a0">· </span>`);
       return `<tr style="${bg};font-weight:${act?600:400};border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap">${lab}${esc(r.years)}</td><td style="padding:5px 8px;white-space:nowrap">${esc(r.phase)}</td><td style="padding:5px 8px">${esc(r.theme)}</td><td style="padding:5px 8px">${esc(r.meaning)}</td></tr>`;
     }).join("");
-    return `<table style="width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.3;margin:8px 0 4px">${head}${body}</table>`;
+    const note=`<div style="margin:2px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic"><b style="font-style:normal;color:#8a6d1f">Reading the road ahead — </b>your current period is described in full above; the periods that follow are mapped so you can see the shape of the road. Each one's close-up reading is written when that period actually opens — so when you regenerate this report after your next period begins, this section deepens to match where you then stand.</div>`;
+    return `<table style="width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.3;margin:8px 0 4px">${head}${body}</table>${note}`;
   }
+  // Plain-text version of the same "how to read the years ahead" note, drawn
+  // under the jsPDF dasha table (flip + Word get it via dashaTableHtml above).
+  const DASHA_NOTE_STR = "Reading the road ahead — your current period is described in full above; the periods that follow are mapped so you can see the shape of the road. Each one's close-up reading is written when that period actually opens, so when you regenerate this report after your next period begins, this section deepens to match where you then stand.";
   function price(key, fallback){ return (window.APP_CONFIG?.prices?.[key]) ?? fallback; }
   // Referral & Reward: the buyer's friendly Client ID (from referral-ui.js).
   // Falls back to deriving it from AI_chartId directly, so it works even if
@@ -1050,6 +1054,11 @@
             doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
             y+=rh;
           });
+          { y+=6; const nL=doc.splitTextToSize(DASHA_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
+            doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
+            doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
+            let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
+            y += 9+nL.length*8.5; }
           y+=10;
         }
         continue;
@@ -1914,6 +1923,11 @@
                 doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
                 y+=rh;
               });
+              { y+=6; const nL=doc.splitTextToSize(DASHA_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
+                doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
+                doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
+                let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
+                y += 9+nL.length*8.5; }
               y+=10;
             }
             continue;
