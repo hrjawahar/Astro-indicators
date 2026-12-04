@@ -286,10 +286,17 @@ function applyFourSectionLayout(sections, domainKey) {
     if (!role || !role.rename) return s;
     let body = String(s.body || "");
     if (role.trimIntro) {
+      // Keep ONE short lead line (often the most personal, age-aware line, and not on page 1),
+      // then drop the rest of the duplicative intro prose and resume at the first sub-heading /
+      // list. A real sub-section start is ### / - / » / ★ (a bold lead sentence is NOT a stop, so
+      // a bold opening line is kept as the lead and the plain paragraph after it is dropped).
+      const isSub = ln => /^\s*(###|[-•]\s|»\s|★)/.test(ln);
       const lines = body.split("\n");
-      let i = 0;
-      while (i < lines.length && !/^\s*(###|[-•]\s|»\s|★|\*\*)/.test(lines[i])) i++;
-      if (i > 0 && i < lines.length) body = lines.slice(i).join("\n").replace(/^\n+/, "");
+      let lead = 0; while (lead < lines.length && !lines[lead].trim()) lead++;
+      if (lead < lines.length && !isSub(lines[lead])) {
+        let m = lead + 1; while (m < lines.length && !isSub(lines[m])) m++;
+        if (m < lines.length && m > lead + 1) body = [lines[lead], "", ...lines.slice(m)].join("\n");
+      }
     }
     return { ...s, heading: role.rename, body };
   });
