@@ -108,6 +108,7 @@ const I18N = {
     intro_free_badge:  "✦ Free · No signup · Read your chart in 6 languages",
     intro_see_sample:  "See a sample report →",
     intro_see_sample_note: "A real example — with the final section locked.",
+    howflow_head:      "From your birth details to your blueprint — in minutes",
     intro_title:       "Your life, read from your own charts.",
     intro_body_1:      "A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.",
     intro_body_2:      "Every interpretation is generated from your specific chart, not generic zodiac text. The calculation uses the Swiss Ephemeris engine — the same precision standard used by NASA and professional Jyotish astrologers worldwide.",

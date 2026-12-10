@@ -453,26 +453,19 @@
     <section id="inputTab" class="screen active">
       <div class="screen-inner">
 
-        <div class="card intro-card intro-lean">
-          <div class="free-badge" data-i18n="intro_free_badge">✦ Free · No signup · Read your chart in 6 languages</div>
-          <h2 class="intro-title" data-i18n="intro_title">Your life, read from your own charts.</h2>
-          <p class="intro-body" data-i18n="intro_body_1">A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.</p>
-          <p class="intro-trust" data-i18n="intro_body_2">Swiss Ephemeris precision · Lahiri Ayanamsa · interpreted for your exact chart, never generic.</p>
-          <div class="howflow" aria-label="How it works">
-            <div class="howflow-step"><span class="hf-n">1</span><b>Enter birth details</b><span>Name, date, time, place</span></div>
-            <div class="howflow-step"><span class="hf-n">2</span><b>See your free chart</b><span>D1 &amp; D9, instantly</span></div>
-            <div class="howflow-step"><span class="hf-n">3</span><b>Pick a domain</b><span>Marriage, career, health…</span></div>
-            <div class="howflow-step"><span class="hf-n">4</span><b>Read on screen</b><span>Plain English</span></div>
-            <div class="howflow-step"><span class="hf-n">5</span><b>Download &amp; keep</b><span>Your PDF, forever</span></div>
+        <div class="hero-2col">
+          <div class="hero-copy">
+            <div class="free-badge" data-i18n="intro_free_badge">✦ Free · No signup · Read your chart in 6 languages</div>
+            <h2 class="intro-title" data-i18n="intro_title">Your life, read from your own charts.</h2>
+            <p class="intro-body" data-i18n="intro_body_1">A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.</p>
+            <p class="intro-trust" data-i18n="intro_body_2">Swiss Ephemeris precision · Lahiri Ayanamsa · interpreted for your exact chart, never generic.</p>
+            <div class="intro-sample-cta">
+              <button type="button" class="btn-sample-preview" data-sample-gallery="self" data-i18n="intro_see_sample">See a sample report →</button>
+              <span class="intro-sample-note" data-i18n="intro_see_sample_note">A real example — with the final section locked.</span>
+            </div>
           </div>
-          <div class="intro-sample-cta">
-            <button type="button" class="btn-sample-preview" data-sample-gallery="self" data-i18n="intro_see_sample">See a sample report →</button>
-            <span class="intro-sample-note" data-i18n="intro_see_sample_note">A real example — with the final section locked.</span>
-          </div>
-        </div>
 
-        <div class="grid-2col">
-          <div class="card">
+          <div class="card form-hero-card">
             <h3 class="card-title" data-i18n="form_birth_title">Birth Details</h3>
             <div class="form-group">
               <label><span data-i18n="form_name">Full name</span></label>
@@ -535,33 +528,16 @@
             <div id="errorBox" class="error-box hidden"></div>
           </div>
 
-          <div class="card nav-guide-card">
-            <h3 class="card-title nav-guide-toggle" onclick="var c=document.getElementById('navGuideBody');var o=c.style.display!=='none';c.style.display=o?'none':'block';this.setAttribute('data-open',o?'0':'1');"  data-open="0" data-i18n="nav_guide_title">How to use this site</h3>
-            <div id="navGuideBody" style="display:none">
-            <ol class="nav-flow">
-              <li>
-                <span class="nf-num">1</span>
-                <div class="nf-body"><b data-i18n="nav_step1_h">Enter your birth details</b>
-                <span data-i18n="nav_step1_b">Fill in the form on the left and press the button to generate your chart.</span></div>
-              </li>
-              <li>
-                <span class="nf-num">2</span>
-                <div class="nf-body"><b data-i18n="nav_step2_h">See your Charts &amp; References — free</b>
-                <span data-i18n="nav_step2_b">Your D1 and D9 charts open straight away. The References guides explain every house, planet and term.</span><div class="nf-langs" data-i18n="nav_step2_langs">✦ Available in all 6 languages</div></div>
-              </li>
-              <li>
-                <span class="nf-num">3</span>
-                <div class="nf-body"><b><span data-i18n="nav_step3_h">Choose a report</span> — Paid</b>
-                <span data-i18n-html="nav_step3_b"><b>Life Indicators Report</b> — a full flipbook covering every area of your life. <b>Domain Reports</b> — a deep ₹750 blueprint for any single area (career, marriage, and more), read across D1, D9, and its own divisional chart.</span></div>
-              </li>
-              <li>
-                <span class="nf-num">4</span>
-                <div class="nf-body"><b data-i18n="nav_step4_h">Unlock &amp; read</b>
-                <span data-i18n="nav_step4_b">Pay once, then read on screen or download the PDF. Re-open it free any time on the same chart.</span></div>
-              </li>
-           </ol>
-            </div>
-            <div class="nav-flow-note" data-i18n-html="nav_guide_note">All paid reports are in <b>English</b>. Charts and References are available in regional languages.</div>            <div class="nav-flow-tip" data-i18n="nav_guide_tip">Tip: the more exact your birth time, the more accurate your chart — even ±5 minutes matters.</div>
+        </div>
+
+        <div class="howflow-band">
+          <h3 class="howflow-head" data-i18n="howflow_head">From your birth details to your blueprint — in minutes</h3>
+          <div class="howflow" aria-label="How it works">
+            <div class="howflow-step"><span class="hf-n">1</span><b>Enter birth details</b><span>Name, date, time, place</span></div>
+            <div class="howflow-step"><span class="hf-n">2</span><b>See your free chart</b><span>D1 &amp; D9, instantly</span></div>
+            <div class="howflow-step"><span class="hf-n">3</span><b>Pick a domain</b><span>Marriage, career, health…</span></div>
+            <div class="howflow-step"><span class="hf-n">4</span><b>Read on screen</b><span>Plain English</span></div>
+            <div class="howflow-step"><span class="hf-n">5</span><b>Download &amp; keep</b><span>Your PDF, forever</span></div>
           </div>
         </div>
 

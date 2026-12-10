@@ -273,6 +273,57 @@ main { min-height: calc(100vh - 130px); }
 .intro-lean { padding-top: 20px; padding-bottom: 20px; }
 .intro-lean .intro-title { font-size: 1.6rem; margin-bottom: 10px; line-height: 1.25; }
 .intro-lean .intro-body { font-size: 15px; margin-bottom: 8px; }
+
+/* ── HERO: two columns — copy on the left, birth form on the right ── */
+.hero-2col {
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: 30px;
+  align-items: start;
+  margin-bottom: 22px;
+}
+.hero-copy { text-align: left; padding: 24px 2px 6px; }
+.hero-copy .free-badge { display: inline-flex; margin-bottom: 18px; }
+.hero-copy .intro-title {
+  font-size: 2.35rem;
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+.hero-copy .intro-body {
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+  max-width: 540px;
+  margin: 0 0 12px;
+}
+.hero-copy .intro-trust { text-align: left; max-width: 540px; margin: 0 0 18px; }
+.hero-copy .intro-sample-cta { margin-top: 8px; }
+.form-hero-card {
+  align-self: start;
+  border-color: var(--gold-dim);
+  box-shadow: 0 24px 60px -30px rgba(0,0,0,0.6);
+}
+
+/* How-it-works band (full width, below the hero) */
+.howflow-band { margin: 6px 0 22px; }
+.howflow-head {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text);
+  text-align: center;
+  margin: 0 0 14px;
+}
+
+@media (max-width: 900px) {
+  .hero-2col { grid-template-columns: 1fr; gap: 18px; }
+  .hero-copy { text-align: center; }
+  .hero-copy .intro-body, .hero-copy .intro-trust { margin-left: auto; margin-right: auto; }
+  .hero-copy .intro-sample-cta { justify-content: center; }
+  .hero-copy .intro-title { font-size: 1.95rem; }
+}
 .intro-trust {
   color: var(--text-dim);
   font-size: 12px;
