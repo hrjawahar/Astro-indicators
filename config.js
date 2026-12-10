@@ -16,15 +16,19 @@ const APP_CONFIG = {
     consult30:    500,   // 30-minute consultation
     consult60:    999,   // 60-minute consultation
     lifeIndicators: 999, // Life Indicators Report (flipbook) — full engine build
-    // Domain reports — ₹750 each (per-karaka divisional analysis, API-written)
-    domain_self:     750,
-    domain_career:   750,
-    domain_siblings: 750,
-    domain_mother:   750,
-    domain_children: 750,
-    domain_health:   750,
-    domain_marriage: 750,
-    domain_all:      3999,   // All 7 Domains bundle (vs ₹5,250 individually)
+    // Domain reports — ₹1,199 each (locked: anchored to birth number 2 · Moon).
+    // KEEP IN SYNC with functions/api/order.js PRICES.
+    domain_self:     1199,
+    domain_career:   1199,
+    domain_siblings: 1199,
+    domain_mother:   1199,
+    domain_children: 1199,
+    domain_health:   1199,
+    domain_marriage: 1199,
+    domain_wealth:   1199,
+    domain_fortune:  1199,
+    domain_foreign:  1199,
+    domain_all:      3999,   // legacy all-domains bundle — superseded by thematic 4-packs (restructure pending)
   },
 
   // ── GST ────────────────────────────────────────────────────────────────────
