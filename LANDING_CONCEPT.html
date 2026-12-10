@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AstroIndicators — Landing Concept</title>
+<meta name="claude:search" content="An interactive landing-page concept for AstroIndicators, a Vedic astrology report service. Shows the birth-details entry, an animated how-it-works flow, a free chart teaser, the ten domain reports as a selectable grid with live bundle pricing (single Rs 1,199, any 3 for Rs 2,999, thematic 4-packs Rs 3,699), a sample-preview button, a value Q&A rail, a consultation form and trust signals. A visual proposal to react to, not the live site.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Committed single theme — a full-moon night sky (luminous, lighter), bold Jupiter-gold, ivory cards. */
+:root{
+  --night:#2c2b54; --night2:#3a3768; --ink:#fdf6e2; --ink-soft:#e3d9ba; --muted:#b9afd6;
+  --gold:#f4c73e; --gold-deep:#e0a81f; --gold-soft:#f8e3a0; --line:rgba(244,199,62,.34);
+  --card:rgba(46,42,86,.66); --card2:rgba(58,53,104,.74); --good:#a6d79a; --flag:#f0954a;
+  --disp:"Fraunces",Georgia,serif; --body:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{margin:0}
+body{background:
+    radial-gradient(540px 540px at 83% 7%, rgba(255,249,222,.34), rgba(255,249,222,0) 62%),
+    radial-gradient(1300px 820px at 58% -12%, #45427e 0%, #34316a 48%, #2a2850 100%);
+  background-attachment:fixed;color:var(--ink);
+  font-family:var(--body);line-height:1.6;font-size:16px;color-scheme:dark;overflow-x:hidden}
+/* Full moon, top-right, with a soft halo. */
+.moon{position:fixed;top:46px;right:7%;width:128px;height:128px;border-radius:50%;z-index:-1;
+  background:radial-gradient(circle at 38% 34%, #fffef6, #f6edcb 58%, #e8d9a3);
+  box-shadow:0 0 70px 26px rgba(255,249,222,.42), inset -16px -12px 34px rgba(176,156,104,.45);}
+@media(max-width:860px){.moon{width:84px;height:84px;top:30px;right:16px}}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:var(--disp);font-weight:600;line-height:1.15;text-wrap:balance;margin:0}
+h2{color:var(--gold-soft)}
+a{color:var(--gold-soft)}
+.gold{color:var(--gold)}
+.eyebrow{font-family:var(--body);font-size:.74rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+.btn{font-family:var(--body);font-weight:600;border:none;border-radius:11px;padding:13px 22px;cursor:pointer;font-size:.98rem}
+.btn-gold{background:linear-gradient(180deg,#e8c65a,#c99a2f);color:#231c04}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;padding:5px 11px;border-radius:999px;border:1px solid var(--line);color:var(--ink-soft);background:rgba(255,255,255,.03)}
+section{padding:60px 0;border-top:1px solid rgba(255,255,255,.05)}
+.lede{color:var(--ink-soft);font-size:1.05rem;max-width:60ch}
+.badge-free{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(90deg,rgba(216,182,74,.16),rgba(216,182,74,.04));
+  border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;color:var(--gold-soft);font-size:.9rem}
+.star{position:fixed;inset:0;z-index:-1;opacity:.5;pointer-events:none}
+/* nav */
+nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
+.logo{font-family:var(--disp);font-weight:700;font-size:1.3rem;letter-spacing:.01em}
+.logo span{color:var(--gold)}
+.tagline{font-size:.76rem;color:var(--muted);font-style:italic}
+</style>
+</head>
+<body>
+<div class="moon" aria-hidden="true"></div>
+<canvas class="star" id="stars"></canvas>
+<div class="wrap">
+
+<nav>
+  <div style="display:flex;align-items:center;gap:11px">
+    <svg width="40" height="40" viewBox="0 0 512 512" aria-hidden="true">
+      <circle cx="256" cy="256" r="150" fill="none" stroke="#f4c73e" stroke-width="2" opacity="0.38"/>
+      <circle cx="256" cy="256" r="150" fill="none" stroke="#f4c73e" stroke-width="1.5" stroke-dasharray="3 11" opacity="0.7"/>
+      <circle cx="406" cy="256" r="11" fill="#5E8FD4"/>
+      <circle cx="106" cy="256" r="7" fill="#f4c73e" opacity="0.85"/>
+      <polygon points="256,118 274,242 256,256 238,242" fill="#f8e3a0"/>
+      <polygon points="256,394 238,270 256,256 274,270" fill="#9A7E33"/>
+      <polygon points="380,256 270,274 256,256 270,238" fill="#f4c73e"/>
+      <polygon points="132,256 242,238 256,256 242,274" fill="#f4c73e"/>
+      <polygon points="344,168 268,248 256,256 264,232" fill="#f4c73e" opacity="0.55"/>
+      <polygon points="168,344 244,264 256,256 248,280" fill="#f4c73e" opacity="0.55"/>
+      <polygon points="344,344 264,268 256,256 280,264" fill="#f4c73e" opacity="0.55"/>
+      <polygon points="168,168 248,244 256,256 232,248" fill="#f4c73e" opacity="0.55"/>
+      <circle cx="256" cy="256" r="15" fill="#2c2b54" stroke="#f8e3a0" stroke-width="4"/>
+      <circle cx="256" cy="256" r="5" fill="#f8e3a0"/>
+    </svg>
+    <div><div class="logo">astro<span>Indicators</span></div><div class="tagline">Built in India — with passion, for purpose 🇮🇳</div></div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span class="chip">★ 4.9 · 2,100+ readings</span>
+    <button class="btn btn-gold" style="padding:9px 16px">Get my free chart</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<style>
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:38px;align-items:center;padding:34px 0 20px}
+.hero h1{font-size:3rem;margin-bottom:14px}
+.hero .sub{font-size:1.12rem;color:var(--ink-soft);margin-bottom:20px}
+.form-card{background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
+.form-card h3{font-size:1.15rem;margin-bottom:4px}
+.field{margin:12px 0}
+.field label{display:block;font-size:.76rem;color:var(--muted);font-weight:600;margin-bottom:5px;letter-spacing:.02em}
+.field input{width:100%;background:#17142a;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--ink);font-size:.95rem;font-family:var(--body)}
+.field .micro{font-size:.72rem;color:var(--muted);margin-top:4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.hero h1{font-size:2.3rem}}
+</style>
+<div class="hero">
+  <div>
+    <div class="badge-free">✦ Free · No signup · Read your chart in 6 languages</div>
+    <h1 style="margin-top:16px">Your life, read from <span class="gold">your own charts.</span></h1>
+    <p class="sub">A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-gold">See my free chart →</button>
+      <button class="btn btn-ghost">Watch a 60-sec sample</button>
+    </div>
+    <div style="display:flex;gap:18px;margin-top:22px;color:var(--muted);font-size:.84rem;flex-wrap:wrap">
+      <span>⚡ UPI · Cards · GPay · PhonePe</span><span>🔒 No marketing, ever</span><span>📄 Keep the PDF forever</span>
+    </div>
+  </div>
+  <div class="form-card">
+    <h3>Enter your birth details</h3>
+    <p style="font-size:.84rem;color:var(--muted);margin:0 0 6px">Your free D1 &amp; D9 chart appears instantly.</p>
+    <div class="field"><label>Full name</label><input placeholder="e.g. Meera Krishnan"></div>
+    <div class="row2">
+      <div class="field"><label>Date of birth</label><input placeholder="1990 / 06 / 14"><div class="micro">Format: YYYY / MM / DD</div></div>
+      <div class="field"><label>Time of birth</label><input placeholder="14:35"><div class="micro">24-hour · HH:MM</div></div>
+    </div>
+    <div class="field"><label>Place of birth</label><input list="places" placeholder="Start typing — Madurai, Varanasi…" autocomplete="off"><datalist id="places"><option value="Madurai, Tamil Nadu, India"><option value="Varanasi, Uttar Pradesh, India"><option value="Chennai, Tamil Nadu, India"><option value="Mumbai, Maharashtra, India"><option value="Bengaluru, Karnataka, India"><option value="London, United Kingdom"><option value="Singapore"></datalist><div class="micro">Type and pick from the list — we use it to fix your exact coordinates.</div></div>
+    <div class="field"><label>WhatsApp number <span style="color:var(--gold)">(we send your report link here)</span></label><input placeholder="+91 ·········"><div class="micro">📲 Your report link arrives on WhatsApp the moment it's ready. No marketing, ever.</div></div>
+    <div class="field"><label>Email <span style="opacity:.7">(optional · backup copy)</span></label><input placeholder="you@email.com"></div>
+    <button class="btn btn-gold" style="width:100%;margin-top:6px">Generate my free chart</button>
+  </div>
+</div>
+
+<!-- FLOW (C1) -->
+<style>
+.flow{display:flex;gap:10px;align-items:stretch;margin-top:10px;overflow-x:auto;padding:6px 2px;scroll-snap-type:x mandatory}
+.flow .step{flex:1 1 0;min-width:150px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 14px;position:relative;opacity:.45;transition:opacity .5s,transform .5s,border-color .5s}
+.flow .step.on{opacity:1;transform:translateY(-4px);border-color:rgba(216,182,74,.55)}
+.flow .step .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(216,182,74,.15);color:var(--gold);font-weight:700;font-size:.82rem;margin-bottom:9px}
+.flow .step.on .n{background:var(--gold);color:#231c04}
+.flow .step h4{font-family:var(--body);font-size:.92rem;font-weight:700;margin:0 0 3px}
+.flow .step p{font-size:.78rem;color:var(--muted);margin:0}
+.flow .step::after{content:"→";position:absolute;right:-9px;top:50%;transform:translateY(-50%);color:var(--muted);z-index:2}
+.flow .step:last-child::after{display:none}
+</style>
+<section style="border-top:none;padding:26px 0 40px">
+  <div class="eyebrow">How it works</div>
+  <h2 style="font-size:1.5rem;margin:6px 0 16px">From your birth details to your blueprint — in minutes</h2>
+  <div class="flow" id="flow">
+    <div class="step"><div class="n">1</div><h4>Enter birth details</h4><p>Name, date, time, place.</p></div>
+    <div class="step"><div class="n">2</div><h4>See your free chart</h4><p>D1 &amp; D9, drawn instantly.</p></div>
+    <div class="step"><div class="n">3</div><h4>Pick a domain</h4><p>Marriage, career, health…</p></div>
+    <div class="step"><div class="n">4</div><h4>Read on screen</h4><p>Plain English — clear and simple.</p></div>
+    <div class="step"><div class="n">5</div><h4>Download &amp; keep</h4><p>Your PDF, forever.</p></div>
+  </div>
+</section>
+
+<!-- FREE CHART TEASER (C3) -->
+<style>
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;position:relative}
+.chartcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.chartcard h3{font-size:1.1rem;margin-bottom:4px}
+.chartcard p{font-size:.86rem;color:var(--ink-soft);margin:6px 0 0}
+.bridge{grid-column:1/-1;text-align:center;font-size:.9rem;color:var(--gold-soft);background:rgba(216,182,74,.07);border:1px dashed var(--line);border-radius:12px;padding:12px 16px}
+.sade{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-top:16px}
+@media(max-width:720px){.charts{grid-template-columns:1fr}}
+</style>
+<section>
+  <div class="eyebrow">Free, the moment you enter your details</div>
+  <h2 style="font-size:1.7rem;margin:6px 0 18px">Your birth charts, read two ways</h2>
+  <div class="charts">
+    <div class="chartcard"><h3>D1 — Rashi</h3><p>Your birth chart: the life you build, the body you do it in, and the events others can see. Where every house begins from your Lagna.</p></div>
+    <div class="chartcard"><h3>D9 — Navamsha</h3><p>The inner chart. It decides whether what you build holds when tested — the durability and depth beneath the surface.</p></div>
+    <div class="bridge">A full reading of how this durability and depth shift — deepening or softening from D1 to D9 — is covered in your paid Domain Report.</div>
+  </div>
+  <div class="sade">
+    <strong class="gold">Your Sade Sati — the full 7½-year arc.</strong>
+    <p style="font-size:.88rem;color:var(--ink-soft);margin:6px 0 0">Where Saturn stands relative to your Moon right now, and the shape of the whole passage — rising, peak and setting — as of today. <span style="color:var(--muted)">(How to read this ↓)</span></p>
+  </div>
+</section>
+
+<!-- DOMAIN REPORTS + PRICING (C8, D2, D3) -->
+<style>
+.dom-wrap{display:grid;grid-template-columns:1.6fr .9fr;gap:22px;align-items:start}
+.dom-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dom{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;cursor:pointer;transition:border-color .2s,background .2s;position:relative}
+.dom:hover{border-color:rgba(216,182,74,.5)}
+.dom.sel{border-color:var(--gold);background:var(--card2)}
+.dom .tick{position:absolute;top:12px;right:12px;width:20px;height:20px;border-radius:6px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:.7rem;color:transparent}
+.dom.sel .tick{background:var(--gold);border-color:var(--gold);color:#231c04}
+.dom h4{font-family:var(--body);font-size:.98rem;font-weight:700;margin:0 0 2px;padding-right:26px}
+.dom .charts-badge{font-size:.72rem;color:var(--gold);font-weight:600;letter-spacing:.03em}
+.dom p{font-size:.78rem;color:var(--muted);margin:6px 0 0;line-height:1.45}
+.dom .sample{font-size:.74rem;color:var(--gold-soft);margin-top:8px;display:inline-block;border-bottom:1px dotted var(--line)}
+.cart{position:sticky;top:16px;background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:16px;padding:20px}
+.cart .big{font-family:var(--disp);font-size:2.1rem;color:var(--gold)}
+.cart .was{color:var(--muted);text-decoration:line-through;font-size:1rem;margin-left:8px}
+.cart .nudge{background:rgba(143,192,143,.1);border:1px solid rgba(143,192,143,.3);color:var(--good);border-radius:9px;padding:9px 12px;font-size:.82rem;margin:12px 0}
+.packs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 4px}
+.packcard{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:border-color .2s,transform .2s}
+.packcard:hover{border-color:var(--gold);transform:translateY(-2px)}
+.packcard .pt{font-weight:700;font-size:.9rem;color:var(--ink)}
+.packcard .pd{font-size:.76rem;color:var(--muted);margin:4px 0 7px}
+.packcard .pp{font-size:.82rem;color:var(--gold-soft)}
+.packcard .pw{color:var(--muted);text-decoration:line-through;font-size:.74rem;margin-left:3px}
+@media(max-width:720px){.packs{grid-template-columns:1fr}}
+.ladder{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.tier{flex:1 1 150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.tier .amt{font-family:var(--disp);font-size:1.5rem;color:var(--gold)}
+.tier .lbl{font-size:.78rem;color:var(--muted)}
+.tier.feat{border-color:var(--gold);background:var(--card2)}
+.qa{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.qa details{border-bottom:1px solid rgba(255,255,255,.07);padding:9px 0}
+.qa summary{cursor:pointer;font-weight:600;font-size:.9rem;list-style:none}
+.qa summary::marker{display:none}
+.qa p{font-size:.82rem;color:var(--ink-soft);margin:7px 0 2px}
+@media(max-width:860px){.dom-wrap{grid-template-columns:1fr}.dom-grid{grid-template-columns:1fr}}
+</style>
+<section>
+  <div class="eyebrow">Domain Reports · ₹1,199 each (or any 3 for ₹2,999)</div>
+  <h2 style="font-size:1.8rem;margin:6px 0 6px">Go deep on what matters most right now</h2>
+  <p class="lede" style="margin-bottom:22px">Each report is a ~14-page, plain-English blueprint for one area — read across three charts (D1, D9, and that area's own divisional chart). Pick the ones you need; the price drops as you add.</p>
+  <div class="packs">
+    <div class="packcard" onclick="preset(['marriage','children','mother','wealth'])"><div class="pt">👨‍👩‍👧 Settlement &amp; Family</div><div class="pd">Marriage · Children · Mother &amp; Home · Wealth</div><div class="pp">4 reports · <b>₹3,699</b> <span class="pw">₹4,796</span></div></div>
+    <div class="packcard" onclick="preset(['career','wealth','foreign','fortune'])"><div class="pt">🌍 Global &amp; Career</div><div class="pd">Career · Wealth · Foreign · Father &amp; Fortune</div><div class="pp">4 reports · <b>₹3,699</b> <span class="pw">₹4,796</span></div></div>
+    <div class="packcard" onclick="preset(['self','health','siblings','fortune'])"><div class="pt">🧘 Self &amp; Wellbeing</div><div class="pd">Self · Health · Siblings · Father &amp; Fortune</div><div class="pp">4 reports · <b>₹3,699</b> <span class="pw">₹4,796</span></div></div>
+  </div>
+  <div class="dom-wrap">
+    <div class="dom-grid" id="domGrid"></div>
+    <div>
+      <div class="cart">
+        <div style="font-size:.8rem;color:var(--muted)"><span id="selCount">0</span> selected</div>
+        <div><span class="big" id="price">₹0</span><span class="was" id="was"></span></div>
+        <div class="nudge" id="nudge" style="display:none"></div>
+        <button class="btn btn-gold" style="width:100%" id="cta">Pick a domain to begin</button>
+        <div style="font-size:.74rem;color:var(--muted);margin-top:10px;text-align:center">⚡ UPI · one-time payment · read on screen + keep the PDF</div>
+      </div>
+      <div class="qa" style="margin-top:16px">
+        <div style="font-weight:700;font-family:var(--disp);margin-bottom:6px">Why this, not a 150-page bundle?</div>
+        <details open><summary>Why 10 focused reports instead of one master report?</summary><p>Most apps hand you up to a 150-page bundle where your real question is buried. We go the other way: one deep, ~14-page read on the one area you care about now — using the chart built for it (D10 for career, D7 for children). You pay only for what's pressing, and you can add another any time.</p></details>
+        <details><summary>How is this different from free Kundli PDFs?</summary><p>Free PDFs dump raw planetary tables you can't decode. We do the opposite — plain English built around your life: what you can change, what to watch, and a 30-day plan. And our promise: <b>we never push doshas, never sell gemstones or pujas, and never upsell. Zero selling, ever.</b></p></details>
+        <details><summary>I don't know any astrology. Will I understand it?</summary><p>Yes — every insight is in everyday words first. The small gold "why this reading" boxes hold the chart detail, there only if you're curious.</p></details>
+        <details><summary>Any subscriptions or hidden fees?</summary><p>No. One-time payment, read on screen, download the PDF to keep. That's it.</p></details>
+      </div>
+    </div>
+  </div>
+  <div class="ladder">
+    <div class="tier"><div class="amt">₹1,199</div><div class="lbl">Single domain</div></div>
+    <div class="tier feat"><div class="amt">₹2,999</div><div class="lbl">Any 3 · save ₹598</div></div>
+    <div class="tier"><div class="amt">₹3,699</div><div class="lbl">Any themed 4-pack (the sets above)</div></div>
+    <div class="tier"><div class="amt">₹501</div><div class="lbl">Transit add-on</div></div>
+  </div>
+</section>
+
+<!-- CONSULTATION (C6) -->
+<section>
+  <div class="eyebrow">Personal consultation</div>
+  <h2 style="font-size:1.6rem;margin:6px 0 10px">Want to talk it through with an astrologer?</h2>
+  <p class="lede">Send your question below. We read it, and reach out to fix a time for a 1-on-1 call.</p>
+  <div class="form-card" style="max-width:560px;margin-top:16px">
+    <div class="row2"><div class="field"><label>Name</label><input></div><div class="field"><label>Mobile / WhatsApp</label><input></div></div>
+    <div class="field"><label>What would you like to discuss?</label><input placeholder="e.g. timing for marriage, a career move…"></div>
+    <button class="btn btn-gold" style="width:100%">Request a consultation</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<section style="text-align:center;padding:50px 0 70px">
+  <div class="logo" style="font-size:1.5rem">astro<span>Indicators</span></div>
+  <p style="color:var(--gold-soft);font-family:var(--disp);font-size:1.1rem;margin:10px 0">Built in India — with passion, for purpose 🇮🇳</p>
+  <div style="color:var(--muted);font-size:.82rem;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+    <a href="#">References</a><a href="#">Contact / Issues</a><a href="#">Privacy</a><span>© 2026 astroindicators.com</span>
+  </div>
+</section>
+
+</div>
+
+<script>
+// Star field
+(function(){const c=document.getElementById("stars");if(!c)return;const x=c.getContext("2d");function rs(){c.width=innerWidth;c.height=innerHeight;}rs();addEventListener("resize",rs);
+const st=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.6+.35,a:Math.random()}));
+(function d(){x.clearRect(0,0,c.width,c.height);for(const s of st){s.a+=(Math.random()-.5)*.05;s.a=Math.max(.3,Math.min(1,s.a));x.beginPath();x.arc(s.x*c.width,s.y*c.height,s.r,0,7);x.fillStyle="rgba(255,250,228,"+s.a+")";x.shadowBlur=6;x.shadowColor="rgba(255,250,228,.8)";x.fill();}x.shadowBlur=0;requestAnimationFrame(d);})();})();
+// Flow animation
+(function(){const steps=[...document.querySelectorAll("#flow .step")];let i=0;setInterval(()=>{steps.forEach((s,k)=>s.classList.toggle("on",k===i));i=(i+1)%steps.length;},1100);})();
+// Domains + pricing
+const DOMAINS=[
+ ["self","Self & Character","D1 · D9","Core personality, resilience, and how you meet challenges."],
+ ["career","Career Blueprint","D1 · D9 · D10","Right professions, leadership timing, promotions, business vs job."],
+ ["siblings","Siblings & Courage","D1 · D9 · D3","Sibling bonds, self-effort, risk appetite, initiative."],
+ ["mother","Mother & Home","D1 · D9 · D4","Mother, emotional peace, property and domestic stability."],
+ ["children","Children & Progeny","D1 · D9 · D7","Timing of children, the bond, creative fulfilment."],
+ ["health","Health & Vitality","D1 · D9 · D6/D30","Constitution, immunity patterns, stress triggers, care windows."],
+ ["marriage","Marriage & Relationships","D1 · D9 · UL","Spouse traits, marriage timing, harmony, turning points."],
+ ["wealth","Wealth, Assets & Flow","D1 · D9 · D2/D4","Self-earned income, savings, liquid wealth, asset building."],
+ ["fortune","Father, Fortune & Grace","D1 · D9 · D12","Father, mentors, ancestral blessings, luck and dharma."],
+ ["foreign","Foreign Settlement","D1 · D9 · D12/D4","Overseas work, visa/PR windows, success away from home."]
+];
+const sel=new Set();
+const g=document.getElementById("domGrid");
+g.innerHTML=DOMAINS.map(d=>`<div class="dom" data-k="${d[0]}" onclick="tog('${d[0]}')">
+  <div class="tick">✓</div><h4>${d[1]}</h4><div class="charts-badge">${d[2]}</div><p>${d[3]}</p>
+  <span class="sample" onclick="event.stopPropagation()">👁 See a sample report</span></div>`).join("");
+function priceFor(n){ if(n<=0)return[0,0]; if(n===1)return[1199,1199]; if(n===2)return[2398,2398];
+  if(n===3)return[2999,3597]; if(n>=4){ // every 4 = a pack at 3699; remainder at single
+    const packs=Math.floor(n/4), rem=n%4; let p=packs*3699, was=packs*4796;
+    if(rem===1){p+=1199;was+=1199;} else if(rem===2){p+=2398;was+=2398;} else if(rem===3){p+=2999;was+=3597;}
+    return[p,was]; } }
+function render(){
+  document.querySelectorAll(".dom").forEach(d=>d.classList.toggle("sel",sel.has(d.dataset.k)));
+  const n=sel.size,[p,was]=priceFor(n);
+  document.getElementById("selCount").textContent=n;
+  document.getElementById("price").textContent="₹"+p.toLocaleString("en-IN");
+  document.getElementById("was").textContent=(was>p)?("₹"+was.toLocaleString("en-IN")):"";
+  const cta=document.getElementById("cta");
+  cta.textContent=n===0?"Pick a domain to begin":("Unlock "+n+" report"+(n>1?"s":"")+" · ₹"+p.toLocaleString("en-IN"));
+  const nd=document.getElementById("nudge");
+  if(n===2){nd.style.display="block";nd.textContent="Add one more — get any 3 for ₹2,999 (your 3rd is just ₹601).";}
+  else if(n===3){nd.style.display="block";nd.textContent="Add a 4th for a themed pack — 4 reports for ₹3,699.";}
+  else nd.style.display="none";
+}
+window.tog=k=>{sel.has(k)?sel.delete(k):sel.add(k);render();};
+window.preset=ks=>{sel.clear();ks.forEach(k=>sel.add(k));render();document.getElementById("domGrid").scrollIntoView({behavior:"smooth",block:"center"});};
+render();
+</script>
+</body>
+</html>
