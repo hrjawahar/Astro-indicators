@@ -100,6 +100,7 @@ const I18N = {
     nav_consult:       "Personal Consultation",
 
     // Landing / intro card
+    intro_free_badge:  "✦ Free · No signup · Read your chart in 6 languages",
     intro_title:       "Your Vedic Birth Chart",
     intro_body_1:      "Enter your birth details below. The app calculates your complete Vedic horoscope — the precise positions of all planets at the moment of your birth — and interprets what those positions mean across the key areas of your life.",
     intro_body_2:      "Every interpretation is generated from your specific chart, not generic zodiac text. The calculation uses the Swiss Ephemeris engine — the same precision standard used by NASA and professional Jyotish astrologers worldwide.",
