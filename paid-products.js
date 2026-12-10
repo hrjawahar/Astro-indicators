@@ -920,7 +920,7 @@
           <div class="icc-q">${esc(DOMAIN_LABELS[k])} Blueprint</div>
           <span class="icc-hint">${esc(DOMAIN_BLURB[k]||"")}</span>
         </div>
-        <button class="pp-pay" data-domain-buy="${k}" style="flex:0 0 auto">\u20B9${P(DOMAIN_ITEM(k),750)}</button>
+        <button class="pp-pay" data-domain-buy="${k}" style="flex:0 0 auto">\u20B9${P(DOMAIN_ITEM(k),1199)}</button>
       </div>`).join("") + transitCard;
     // OWNER-ONLY: the Exempted preventive-care & vigilance module. Rendered ONLY when the owner key is
     // present in THIS browser; never part of DOMAIN_KEYS, so a public visitor never sees or buys it.
