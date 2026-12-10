@@ -167,6 +167,45 @@
     return rows;
   }
   function dashaActiveUntil(facts){ const dt=facts&&facts.dashaTiming; return (dt&&dt.currentAD&&dt.currentAD.until)||""; }
+  // ── "What's next / always current" message (A3) — loud + reversible via LOUD_WHATS_NEXT ──
+  //    One switch flips the loud highlighted band back to the old quiet italic note. The WORDS
+  //    update either way. No engine / writer change; pure presentation under the dasha table.
+  const LOUD_WHATS_NEXT = true;
+  const WN_HEAD    = "Looking at what's next";
+  const WN_BODY    = "Above is the full reading for your current phase, followed by a quick roadmap of what comes next. The detailed reading for an upcoming period opens up once that period begins — just regenerate your report then to see it.";
+  const WN_PROMISE = "Your report is always current: log in and generate a fresh one any time your next Dasha period opens.";
+  const DASHA_NOTE_STR = WN_HEAD + " — " + WN_BODY + " " + WN_PROMISE;
+  function whatsNextHtml(){
+    if (LOUD_WHATS_NEXT) return `<div style="margin:11px 0 12px;padding:12px 15px;background:#fbf3dc;border:1px solid #e3cf8f;border-radius:8px;color:#4a3d1a;font-size:.86rem;line-height:1.55"><div style="font-weight:800;color:#8a6d1f;font-size:.98rem;margin-bottom:3px">${WN_HEAD}</div>${WN_BODY}<div style="margin-top:7px;font-weight:700;color:#8a6d1f">${WN_PROMISE}</div></div>`;
+    return `<div style="margin:2px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic"><b style="font-style:normal;color:#8a6d1f">${WN_HEAD} — </b>${WN_BODY} ${WN_PROMISE}</div>`;
+  }
+  // Loud "what's next" box for jsPDF; returns the new y. Em-dash is cp1252-safe in helvetica.
+  function whatsNextPdf(doc, M, CW, y, size, kbreak){
+    const GOLD=[138,109,31], INKC=[74,61,26], MUT=[120,110,90];
+    if (!LOUD_WHATS_NEXT){
+      const nL=doc.splitTextToSize(DASHA_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
+      doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
+      doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUT);
+      let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal"); doc.setTextColor(...INKC);
+      return y + 9+nL.length*8.5;
+    }
+    const bodyLines = doc.splitTextToSize(WN_BODY, CW-24);
+    const promLines = doc.splitTextToSize(WN_PROMISE, CW-24);
+    const h = 16 + bodyLines.length*9 + 6 + promLines.length*9 + 8;
+    kbreak(h);
+    doc.setFillColor(251,243,220); doc.setDrawColor(227,207,143); doc.roundedRect(M, y, CW, h, 3, 3, "FD");
+    let ny = y + 16;
+    doc.setFont("helvetica","bold"); doc.setFontSize(size-0.5); doc.setTextColor(...GOLD);
+    doc.text(WN_HEAD, M+12, ny); ny += 13;
+    doc.setFont("helvetica","normal"); doc.setFontSize(size-2.5); doc.setTextColor(...INKC);
+    bodyLines.forEach(l=>{ doc.text(l, M+12, ny); ny+=9; });
+    ny += 5;
+    doc.setFont("helvetica","bold"); doc.setTextColor(...GOLD);
+    promLines.forEach(l=>{ doc.text(l, M+12, ny); ny+=9; });
+    doc.setFont("helvetica","normal"); doc.setTextColor(...INKC);
+    return y + h;
+  }
+
   function dashaTableHtml(facts){
     const rows = dashaTableRows(facts); if(rows.length<2) return "";
     const head=`<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Timeframe</th><th style="padding:5px 8px">Phase</th><th style="padding:5px 8px">Theme</th><th style="padding:5px 8px">What it means</th></tr>`;
@@ -175,12 +214,9 @@
       const lab=act?`<b style="color:#8a6d1f">◀ NOW${r.endingSoon?" · ending":" ·"} </b>`:(r.openingSoon?`<b style="color:#9a7b2a">▸ opening soon · </b>`:(r.status==="future"?`<span style="color:#9a8a5a">▸ </span>`:`<span style="color:#b8b0a0">· </span>`));
       return `<tr style="${bg};font-weight:${act||r.openingSoon?600:400};border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap">${lab}${esc(r.years)}</td><td style="padding:5px 8px;white-space:nowrap">${esc(r.phase)}</td><td style="padding:5px 8px">${esc(r.theme)}</td><td style="padding:5px 8px">${esc(r.meaning)}</td></tr>`;
     }).join("");
-    const note=`<div style="margin:2px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic"><b style="font-style:normal;color:#8a6d1f">Reading the road ahead — </b>your current period is described in full above; the periods that follow are mapped so you can see the shape of the road. Each one's close-up reading is written when that period actually opens — so when you regenerate this report after your next period begins, this section deepens to match where you then stand.</div>`;
+    const note=whatsNextHtml();
     return `<table style="width:100%;border-collapse:collapse;font-size:.76rem;line-height:1.3;margin:8px 0 4px">${head}${body}</table>${note}`;
   }
-  // Plain-text version of the same "how to read the years ahead" note, drawn
-  // under the jsPDF dasha table (flip + Word get it via dashaTableHtml above).
-  const DASHA_NOTE_STR = "Reading the road ahead — your current period is described in full above; the periods that follow are mapped so you can see the shape of the road. Each one's close-up reading is written when that period actually opens, so when you regenerate this report after your next period begins, this section deepens to match where you then stand.";
 
   // ── TRANSIT WEATHER OVERLAY (presentation-only; corroboration, NOT a second clock) ──────────
   // Reads the slow-planet gochara ALREADY computed by chart.js (window.currentData.chart.transits
@@ -393,7 +429,7 @@
         [["1","Snapshot","Your strengths, watch-points & inner blueprint"],
          ["2","Life Arc","How this area shifts, first half to second"],
          ["3","Timing","Past turns, now, and your prime future windows"],
-         ["4","Act & Proof","What you can change, and the chart sheet"]].map(s=>
+         ["4","Act & Evidence","What you can change, and the chart sheet"]].map(s=>
          `<td valign="top" style="width:25%;background:#fdf9ef;border:1px solid #ecdcac;padding:8px 10px;text-align:center"><p style="margin:0;font-weight:bold;color:#b0821f;font-size:10pt">${s[0]} · ${esc4doc(s[1])}</p><p style="margin:4px 0 0;color:#6a6a6a;font-size:9pt;line-height:1.35">${esc4doc(s[2])}</p></td>`).join("")
       }</tr></table>`;
       let _wFirstSec = true;
@@ -403,7 +439,8 @@
         // numbered section badge (+ page break before sections 2-4) and Appendix hard-break
         let pre = "";
         if(sec._sectionStart){
-          pre = (_wFirstSec ? "" : _wBreak) +
+          // A4 — before the Snapshot (first section): page break + loud "Read this slowly" tip.
+          pre = (_wFirstSec ? (SLOW_READ_TIP ? _wBreak + slowReadHtml() : "") : _wBreak) +
             `<p style="margin:14px 0 6px"><span style="background:#c9a84c;color:#ffffff;font-weight:bold;padding:1px 8px;font-size:11pt">&nbsp;${sec._sectionStart.n}&nbsp;</span> <span style="font-weight:bold;letter-spacing:.08em;color:#8a6d1f;font-size:10pt">${esc4doc(String(sec._sectionStart.label).toUpperCase())}</span></p>`;
           _wFirstSec = false;
         } else if(sec._hardBreak){ pre = _wBreak; }
@@ -486,6 +523,30 @@
     "A mirror for reflection, not a verdict. Read it gently."
   ];
 
+  // ── A4 — "Read this slowly" micro-tip (loud) + page break before the Snapshot. Reversible via
+  //    SLOW_READ_TIP. Applied to the linear PDF and Word (where a fast reader skips past it); the
+  //    flipbook already gives "How to read" its own page. No engine / writer change.
+  const SLOW_READ_TIP  = true;
+  const SLOW_READ_HEAD = "Read this slowly.";
+  const SLOW_READ_BODY = "Where something isn't clear at first, read it again — this report rewards a second pass more than a fast one. There's no rush; it's yours to keep.";
+  function slowReadHtml(){
+    return `<div style="margin:16px 0;padding:16px 18px;background:#fbf3dc;border:1px solid #e3cf8f;border-radius:9px;text-align:center"><div style="font-weight:800;color:#8a6d1f;font-size:1.22rem;margin-bottom:5px">${SLOW_READ_HEAD}</div><div style="color:#4a3d1a;font-size:.95rem;line-height:1.55">${SLOW_READ_BODY}</div></div>`;
+  }
+  function drawSlowReadTip(doc, M, CW){
+    // jsPDF centred big-font tip. Caller sets y via newPage first; returns the new y.
+    const GOLD=[138,109,31], INKC=[74,61,26];
+    const headLines = doc.splitTextToSize(SLOW_READ_HEAD, CW-40);
+    const bodyLines = doc.splitTextToSize(SLOW_READ_BODY, CW-70);
+    let yy = 150;
+    doc.setFont("helvetica","bold"); doc.setFontSize(20); doc.setTextColor(...GOLD);
+    headLines.forEach(l=>{ doc.text(l, M+CW/2, yy, {align:"center"}); yy+=24; });
+    yy += 8;
+    doc.setFont("helvetica","normal"); doc.setFontSize(12.5); doc.setTextColor(...INKC);
+    bodyLines.forEach(l=>{ doc.text(l, M+CW/2, yy, {align:"center"}); yy+=18; });
+    doc.setFontSize(11); doc.setTextColor(...INKC);
+    return yy + 20;
+  }
+
   function readNotePage(pnum){
     // Localised when a language is active (SC falls back to English).
     const lines = SC("shortLines", SHORT_LINES);
@@ -507,7 +568,7 @@
       ["🧭", SC("roadS1","Snapshot"),  SC("roadS1d","Your strengths, watch-points & inner blueprint")],
       ["🌓", SC("roadS2","Life Arc"),  SC("roadS2d","How this area shifts, first half to second")],
       ["⏳", SC("roadS3","Timing"),    SC("roadS3d","Past turns, now, and your prime future windows")],
-      ["✅", SC("roadS4","Act & Proof"),SC("roadS4d","What you can change, and the chart sheet")]
+      ["✅", SC("roadS4","Act & Evidence"),SC("roadS4d","What you can change, and the chart sheet")]
     ];
     const card = (ic,lb,ds,i)=>`<div style="flex:1 1 120px;min-width:120px;background:#fdf9ef;border:1px solid #ecdcac;border-radius:9px;padding:9px 11px;text-align:center">
       <div style="font-size:18px;line-height:1">${ic}</div>
@@ -1230,11 +1291,7 @@
             doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
             y+=rh;
           });
-          { y+=6; const nL=doc.splitTextToSize(DASHA_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
-            doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
-            doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
-            let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
-            y += 9+nL.length*8.5; }
+          { y+=6; y = whatsNextPdf(doc, M, CW, y, size, kbreak); }
           y+=10;
         }
         continue;
@@ -2107,11 +2164,7 @@
                 doc.setTextColor(...INK); let my=ty; meLines.forEach(ml=>{ doc.text(ml, cMe, my); my+=8; });
                 y+=rh;
               });
-              { y+=6; const nL=doc.splitTextToSize(DASHA_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
-                doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
-                doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
-                let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
-                y += 9+nL.length*8.5; }
+              { y+=6; y = whatsNextPdf(doc, M, CW, y, size, kbreak); }
               y+=10;
             }
             continue;
@@ -2273,7 +2326,7 @@
         const steps=[["1","Snapshot","Your strengths, watch-points & inner blueprint"],
                      ["2","Life Arc","How this area shifts, first half to second"],
                      ["3","Timing","Past turns, now, and your prime future windows"],
-                     ["4","Act & Proof","What you can change, and the chart sheet"]];
+                     ["4","Act & Evidence","What you can change, and the chart sheet"]];
         const gap=7, n=steps.length, cw=(CW-gap*(n-1))/n;
         doc.setFontSize(8);
         const descLines=steps.map(s=>doc.splitTextToSize(s[2], cw-12));
@@ -2292,6 +2345,9 @@
         tocPage=doc.internal.getNumberOfPages();
         y += bh + 18;
       })();
+      // A4 — page break + big-font slow-reading tip, so the Snapshot starts on a fresh page led by
+      //      the "Read this slowly" cue a fast reader can't skip. Reversible via SLOW_READ_TIP.
+      if (SLOW_READ_TIP) { newPage(); y = drawSlowReadTip(doc, M, CW); }
       // Comparison table renderer (called AFTER the first/context section)
       const drawComparison = () => {
         try {
