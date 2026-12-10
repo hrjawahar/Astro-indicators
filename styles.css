@@ -317,12 +317,18 @@ main { min-height: calc(100vh - 130px); }
 .hero-2col::after {
   content: "";
   position: absolute;
-  top: -54px;
-  right: -22px;
-  width: 280px;
-  height: 280px;
+  top: -72px;
+  right: -46px;
+  width: 360px;
+  height: 360px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, rgba(248,227,160,0.5), rgba(248,227,160,0.14) 42%, transparent 68%);
+  background: radial-gradient(circle at 50% 50%,
+    rgba(255,250,236,0.95) 0%,
+    rgba(250,232,176,0.82) 16%,
+    rgba(248,227,160,0.40) 36%,
+    rgba(248,227,160,0.16) 54%,
+    transparent 72%);
+  box-shadow: 0 0 90px 30px rgba(248,227,160,0.22);
   pointer-events: none;
   z-index: 0;
 }
@@ -347,9 +353,19 @@ main { min-height: calc(100vh - 130px); }
 }
 .howflow-hero .howflow-step:last-child { border-bottom: 0; }
 .howflow-hero .howflow-step::after { display: none; }
-.howflow-hero .hf-n { flex: 0 0 auto; }
+.howflow-hero .hf-n { flex: 0 0 auto; animation: hfStepGlow 6s ease-in-out infinite; }
+.howflow-hero .howflow-step:nth-child(1) .hf-n { animation-delay: 0s; }
+.howflow-hero .howflow-step:nth-child(2) .hf-n { animation-delay: 1s; }
+.howflow-hero .howflow-step:nth-child(3) .hf-n { animation-delay: 2s; }
+.howflow-hero .howflow-step:nth-child(4) .hf-n { animation-delay: 3s; }
+.howflow-hero .howflow-step:nth-child(5) .hf-n { animation-delay: 4s; }
 .howflow-hero .howflow-step b { display: inline; margin: 0; font-size: 0.95rem; color: var(--text); }
 .howflow-hero .howflow-step > span:not(.hf-n) { font-size: 0.84rem; color: var(--text-dim); }
+@keyframes hfStepGlow {
+  0%, 15%, 100% { box-shadow: 0 0 0 0 rgba(240,196,58,0); transform: scale(1); }
+  5% { box-shadow: 0 0 16px 3px rgba(240,196,58,0.6); transform: scale(1.2); }
+}
+@media (prefers-reduced-motion: reduce) { .howflow-hero .hf-n { animation: none; } }
 
 /* How-it-works band (full width, below the hero) */
 .howflow-band { margin: 6px 0 22px; }
