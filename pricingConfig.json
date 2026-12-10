@@ -1,0 +1,36 @@
+{
+  "_note": "Single source of truth for storefront pricing (Track D). Prices anchored to the owner's permanent birth number 2 (Moon): 1199 -> 2, 2999 -> 2; the 4-pack 3699 -> 9 (Mars); transit 501 -> 6 (Venus). LAMP retired. Engine keys are unchanged; 'title' is the marketing display title.",
+  "currency": "INR",
+  "symbol": "₹",
+  "singlePrice": 1199,
+  "domains": [
+    { "id": "self",     "title": "Self & Character",            "charts": ["D1","D9"],          "description": "Core personality, life purpose, mental resilience, and how you naturally meet challenges.",        "unitPrice": 1199 },
+    { "id": "career",   "title": "Career Blueprint",            "charts": ["D1","D9","D10"],    "description": "Right professions, leadership timing, promotions, business vs job, and peak growth windows.",        "unitPrice": 1199 },
+    { "id": "siblings", "title": "Siblings & Courage",          "charts": ["D1","D9","D3"],     "description": "Bond with siblings, self-effort, risk appetite, communication, and independent initiative.",         "unitPrice": 1199 },
+    { "id": "mother",   "title": "Mother & Home",               "charts": ["D1","D9","D4"],     "description": "Relationship with mother, emotional peace, real estate, property and domestic stability.",           "unitPrice": 1199 },
+    { "id": "children", "title": "Children & Progeny",          "charts": ["D1","D9","D7"],     "description": "Timing of children, the parent-child bond, creative fulfilment and parenting milestones.",           "unitPrice": 1199 },
+    { "id": "health",   "title": "Health & Vitality",           "charts": ["D1","D9","D6","D30"], "description": "Constitution, immunity patterns, stress triggers, and sensitive care windows to watch.",            "unitPrice": 1199 },
+    { "id": "marriage", "title": "Marriage & Relationships",    "charts": ["D1","D9","UL"],     "description": "Spouse traits, marriage timing, partnership harmony, compatibility and turning points.",            "unitPrice": 1199 },
+    { "id": "wealth",   "title": "Wealth, Assets & Financial Flow", "charts": ["D1","D9","D2","D4"], "description": "Self-earned income, cash-flow cycles, savings capacity, liquid wealth and asset building.",      "unitPrice": 1199 },
+    { "id": "fortune",  "title": "Father, Fortune & Grace",     "charts": ["D1","D9","D12"],    "description": "Father, mentors, ancestral blessings, higher wisdom, luck and dharma.",                             "unitPrice": 1199 },
+    { "id": "foreign",  "title": "Foreign Settlement",          "charts": ["D1","D9","D12","D4"], "description": "Overseas work, visa / PR windows, relocation, and success away from your birthplace.",             "unitPrice": 1199 }
+  ],
+  "presetBundles": [
+    { "id": "bundle_family",    "title": "Settlement & Family Pack", "badge": "Most Popular",            "domainIds": ["marriage","children","mother","wealth"], "anchorPrice": 4796, "price": 3699 },
+    { "id": "bundle_global",    "title": "Global & Career Pack",     "badge": "For Professionals & NRIs","domainIds": ["career","wealth","foreign","fortune"],   "anchorPrice": 4796, "price": 3699 },
+    { "id": "bundle_wellbeing", "title": "Self & Wellbeing Pack",    "badge": "",                        "domainIds": ["self","health","siblings","fortune"],   "anchorPrice": 4796, "price": 3699 }
+  ],
+  "addOns": [
+    { "id": "transit", "title": "Transit Report", "price": 501, "note": "Standalone road-ahead for the Moon; credits toward a domain purchase." }
+  ],
+  "dynamicPricing": {
+    "volumeTiers": [
+      { "count": 1, "price": 1199, "label": "Single Domain Report" },
+      { "count": 2, "price": 2398, "nudge": "Add one more — any 3 for ₹2,999 (your 3rd is just ₹601)." },
+      { "count": 3, "price": 2999, "label": "Any 3 · save ₹598", "nudge": "Add a 4th for a themed pack — 4 reports for ₹3,699." },
+      { "count": 4, "price": 3699, "label": "Themed 4-pack · save ₹1,097" }
+    ],
+    "packOfFourPrice": 3699,
+    "comment": "5+ domains are priced as packs of four at 3699 plus the remainder on the tier table."
+  }
+}
