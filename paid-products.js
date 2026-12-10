@@ -881,15 +881,23 @@
       fortune:"Fortune, father, and life purpose — read from the 9th house with the D12 (Dwadashamsha) and D9.",
       foreign:"Foreign settlement and global life — read from the 4-9-12 triangle with the D4, D9, D10 and D12.",
     };
-    const bundlePrice = P("domain_all", 3999);
+    // ── BUNDLE / CART ─────────────────────────────────────────────────────────
+    // Any 3 → ₹2,999 · any 4 → ₹3,699 (volume tiers, mirrored server-side in
+    // order.js). The three thematic packs are ready-made any-4 selections.
+    const PACKS = {
+      family:    { label: "Settlement & Family", keys: ["marriage", "children", "mother", "wealth"], badge: "Most Popular" },
+      global:    { label: "Global & Career",     keys: ["career", "wealth", "foreign", "fortune"],  badge: "Pros & NRIs" },
+      wellbeing: { label: "Self & Wellbeing",    keys: ["self", "health", "siblings", "fortune"],   badge: "" },
+    };
+    const CLIENT_TIER = { 0: 0, 1: 1199, 2: 2398, 3: 2999, 4: 3699 };
+    const bundlePriceClient = (n) => { if (n <= 4) return CLIENT_TIER[n] || 0; const p = Math.floor(n / 4), r = n % 4; return p * 3699 + (CLIENT_TIER[r] || 0); };
     const bundleCard = `
-      <div class="icc-pick" data-domain="all" style="border:1.5px solid rgba(201,168,76,.6);background:rgba(201,168,76,.07)">
-        <div class="icc-num">★</div>
-        <div style="flex:1">
-          <div class="icc-q">All Seven Domains — Complete Blueprint</div>
-          <span class="icc-hint">Every life-area in one book: career, marriage, children, health, home, courage & self. Save over ₹1,250 vs buying individually.</span>
+      <div class="ai-bundle-builder">
+        <div class="icc-q">Build a bundle &amp; save</div>
+        <span class="icc-hint">Tick <b>any 3 reports for ₹2,999</b> or <b>any 4 for ₹3,699</b> below — or start from a ready-made pack:</span>
+        <div class="ai-packs">
+          ${Object.keys(PACKS).map(p => `<button type="button" class="ai-pack-btn" data-pack="${p}">${PACKS[p].badge ? `<span class="ai-pack-badge">${esc(PACKS[p].badge)}</span>` : ""}<b>${esc(PACKS[p].label)}</b><span class="ai-pack-sub">4 reports · ₹3,699</span></button>`).join("")}
         </div>
-        <button class="pp-pay" data-domain-buy="all" style="flex:0 0 auto">₹${bundlePrice}</button>
       </div>`;
     // Saturn & Planetary Transit Report — highlighted so buyers arriving from the
     // Saturn card's "Unlock my full report" know exactly which one to choose.
@@ -913,15 +921,20 @@
         </div>
         <div id="aiDiscMsg" style="font-size:12px;margin-top:6px;color:${_dc?"#1a7f4b":"#888"}">${_dc?"\u2713 Code applied \u2014 your discount is shown at payment, on any report.":""}</div>
       </div>`;
-    wrap.innerHTML = discWidget + bundleCard + DOMAIN_KEYS.map(k => `
+    wrap.innerHTML = discWidget + bundleCard + DOMAIN_KEYS.map(k => {
+      const _unl = unlockedHere(DOMAIN_ITEM(k));
+      return `
       <div class="icc-pick" data-domain="${k}">
+        <input type="checkbox" class="ai-cart-cb" data-cart="${k}" aria-label="Add ${esc(DOMAIN_LABELS[k])} to bundle"${_unl ? " disabled" : ""}>
         <div class="icc-num">\u2726</div>
         <div style="flex:1">
           <div class="icc-q">${esc(DOMAIN_LABELS[k])} Blueprint</div>
           <span class="icc-hint">${esc(DOMAIN_BLURB[k]||"")}</span>
         </div>
-        <button class="pp-pay" data-domain-buy="${k}" style="flex:0 0 auto">\u20B9${P(DOMAIN_ITEM(k),1199)}</button>
-      </div>`).join("") + transitCard;
+        <button class="pp-pay${_unl ? " pp-open" : ""}" data-domain-buy="${k}" style="flex:0 0 auto">${_unl ? "Open" : "\u20B9" + P(DOMAIN_ITEM(k),1199)}</button>
+      </div>`; }).join("")
+      + `<div class="ai-bundle-bar" id="aiBundleBar"><div class="ai-bundle-info" id="aiBundleInfo">Tick 3+ reports above to bundle &amp; save.</div><button type="button" class="pp-pay" id="aiBundleBuy" disabled>Bundle</button></div>`
+      + transitCard;
     // OWNER-ONLY: the Exempted preventive-care & vigilance module. Rendered ONLY when the owner key is
     // present in THIS browser; never part of DOMAIN_KEYS, so a public visitor never sees or buys it.
     let _ownerHere=false; try{ _ownerHere = !!(localStorage.getItem("ai_owner_key")||"").trim(); }catch(e){}
@@ -950,6 +963,45 @@
       if (exBtn) exBtn.onclick = () => openDomainReport("exempted");
     }
     wireDiscountWidget(wrap);
+
+    // ── Bundle cart: selection → live tiered price → checkout ──
+    const _cart = new Set();
+    const bar     = wrap.querySelector("#aiBundleBar");
+    const barInfo = wrap.querySelector("#aiBundleInfo");
+    const barBuy  = wrap.querySelector("#aiBundleBuy");
+    function updateBundleBar() {
+      const n = _cart.size, pr = bundlePriceClient(n), save = n * 1199 - pr;
+      if (n < 2) {
+        if (bar) bar.classList.remove("active");
+        if (barInfo) barInfo.innerHTML = n === 0
+          ? "Tick 3+ reports above to bundle &amp; save."
+          : "1 selected — add 2 more for the ₹2,999 bundle.";
+        if (barBuy) { barBuy.disabled = true; barBuy.textContent = "Bundle"; }
+      } else {
+        if (bar) bar.classList.add("active");
+        if (barInfo) barInfo.innerHTML = `<b>${n} reports</b> · ₹${pr}` + (save > 0 ? ` <span class="ai-save">save ₹${save}</span>` : "");
+        if (barBuy) { barBuy.disabled = false; barBuy.textContent = `Buy ${n} for ₹${pr}`; }
+      }
+    }
+    function setCart(keys) {
+      _cart.clear(); keys.forEach(k => _cart.add(k));
+      wrap.querySelectorAll(".ai-cart-cb").forEach(cb => { cb.checked = _cart.has(cb.getAttribute("data-cart")); });
+      updateBundleBar();
+      if (barBuy) barBuy.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    wrap.querySelectorAll(".ai-cart-cb").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const k = cb.getAttribute("data-cart");
+        if (cb.checked) _cart.add(k); else _cart.delete(k);
+        updateBundleBar();
+      });
+    });
+    wrap.querySelectorAll(".ai-pack-btn").forEach(btn => {
+      btn.addEventListener("click", () => { const p = PACKS[btn.getAttribute("data-pack")]; if (p) setCart(p.keys); });
+    });
+    if (barBuy) barBuy.onclick = () => { const keys = [..._cart]; if (keys.length >= 2) payThenRunBundle(keys); };
+    updateBundleBar();
+
     wrap.querySelectorAll("[data-domain-buy]").forEach(btn => {
       const k = btn.getAttribute("data-domain-buy");
       if (k === "transit") {
@@ -4249,6 +4301,38 @@
         window.AI_lastPayment = window.AI_lastPayment || {};
         window.AI_lastPayment[item] = res.paymentId;
         run();
+      })
+      .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
+  }
+
+  // Bundle checkout: buy a SET of domain reports in one payment (volume-tiered).
+  // The price is recomputed server-side in order.js; this amount is display-only.
+  async function payThenRunBundle(keys) {
+    if (!window.currentData || !window.currentData.chart) { alert("Generate your chart first (Birth Data tab)."); return; }
+    const cid = window.AI_chartId();
+    if (!cid) { alert("Your chart is still finalizing (location not resolved yet). Please wait a moment and try again."); return; }
+    const items = keys.map(k => "domain_" + k);
+    const n = items.length;
+    const T = { 0: 0, 1: 1199, 2: 2398, 3: 2999, 4: 3699 };
+    const amount = n <= 4 ? (T[n] || 0) : (Math.floor(n / 4) * 3699 + (T[n % 4] || 0));
+    const label = n + " Domain Reports — bundle";
+    const unlockAll = (pid) => {
+      window.AI_unlocked = window.AI_unlocked || {};
+      window.AI_lastPayment = window.AI_lastPayment || {};
+      items.forEach(it => { window.AI_unlocked[it] = cid; if (pid) window.AI_lastPayment[it] = pid; });
+    };
+    let owner = false; try { owner = !!(localStorage.getItem("ai_owner_key") || "").trim(); } catch (e) {}
+    if (owner) { unlockAll(null); renderDomainPicker(); alert("Owner: " + n + " reports unlocked."); return; }
+    // resumeItem = null: requireEmail's one-shot resume is single-domain only, so
+    // for a bundle we just prompt for the email and let the buyer re-click Buy.
+    const email = requireEmail(null, amount, label, null);
+    if (!email) return;
+    window.startPayment({ items, amount, label, email, chartId: cid })
+      .then(res => {
+        if (!res || !res.paymentId) { alert("Payment not completed."); return; }
+        unlockAll(res.paymentId);
+        renderDomainPicker();
+        alert("✓ " + n + " reports unlocked — open any of them below.");
       })
       .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
   }

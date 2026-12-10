@@ -63,7 +63,7 @@ export async function onRequestPost(context) {
 
   const {
     razorpay_order_id, razorpay_payment_id, razorpay_signature,
-    booking, chartId, item, email, mobile,
+    booking, chartId, item, items, email, mobile,
   } = body;
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
     return json({ error: "Missing payment fields." }, 400);
@@ -85,45 +85,47 @@ export async function onRequestPost(context) {
   // fail, since it is a server-to-server call). There is NO client fallback for
   // the referral — no notes, no referral.
   let paidItem = item;
+  // Multi-domain bundle: the set of items to unlock. Order notes win; the client
+  // list is only a fallback for the brief window the order lookup is unavailable.
+  let paidItems = Array.isArray(items) ? items.map(String) : (item ? [item] : []);
   let refCode  = "";
   let discHash = "", discBase = null, discCharged = null;
   if (chartId) {
     const notes = await fetchOrderNotes(env, razorpay_order_id);
-    if (notes && notes.item) paidItem = notes.item;
+    if (notes && notes.items) paidItems = notes.items.split(",").map(s => s.trim()).filter(Boolean);
+    else if (notes && notes.item) { paidItem = notes.item; paidItems = [notes.item]; }
     if (notes && notes.ref)  refCode  = notes.ref;
     if (notes && notes.disc) discHash = notes.disc;
     if (notes && notes.base != null) discBase = notes.base;
     if (notes && notes.charged != null) discCharged = notes.charged;
   }
+  if (paidItem == null && paidItems.length) paidItem = paidItems[0];
 
   // ── Record the paid report in D1 (so it persists across sessions) ──────────
   // Only for report purchases (chartId + item present). Consultations skip this.
   let _dbReportError = null;   // surfaced in the response for diagnosis
   let _dbReportWritten = false;
-  if (env.DB && chartId && paidItem) {
-    // Retry the write up to 3 times. A single transient D1 hiccup here used to
-    // leave NO paid_reports row — which meant the customer, though they genuinely
-    // paid, would be treated as unpaid on every future visit (status → paid:false
-    // → sent back to the payment gateway). Retrying makes the row reliably land.
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      try {
-        const now = Date.now();
-        await env.DB.prepare(
-          "INSERT INTO paid_reports (chart_id, item, payment_id, created_at, updated_at) " +
-          "VALUES (?, ?, ?, ?, ?) " +
-          "ON CONFLICT(chart_id, item) DO UPDATE SET payment_id = excluded.payment_id, updated_at = excluded.updated_at"
-        ).bind(String(chartId), String(paidItem), razorpay_payment_id, now, now).run();
-        _dbReportWritten = true;
-        _dbReportError = null;
-        break; // success — stop retrying
-      } catch (e) {
-        // Don't fail the payment verification if the DB write hiccups — the user
-        // still paid. Capture the error; if all attempts fail it is surfaced so a
-        // silently-missing paid_reports row can be diagnosed and recovered.
-        _dbReportError = (e && e.message) ? e.message : String(e);
-        try { console.error("paid_reports write failed (attempt " + attempt + "):", paidItem, chartId, _dbReportError); } catch (_) {}
-        // brief backoff before the next attempt (skip after the last)
-        if (attempt < 3) { try { await new Promise(r => setTimeout(r, 150 * attempt)); } catch (_) {} }
+  if (env.DB && chartId && paidItems.length) {
+    // One paid_reports row per item (a bundle unlocks every domain in it). Retry
+    // each write up to 3 times: a single transient D1 hiccup here used to leave NO
+    // row — the customer, though they genuinely paid, would then be treated as
+    // unpaid on every future visit. Retrying makes the rows reliably land.
+    const now = Date.now();
+    for (const it of paidItems) {
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await env.DB.prepare(
+            "INSERT INTO paid_reports (chart_id, item, payment_id, created_at, updated_at) " +
+            "VALUES (?, ?, ?, ?, ?) " +
+            "ON CONFLICT(chart_id, item) DO UPDATE SET payment_id = excluded.payment_id, updated_at = excluded.updated_at"
+          ).bind(String(chartId), String(it), razorpay_payment_id, now, now).run();
+          _dbReportWritten = true;
+          break; // this item succeeded — next item
+        } catch (e) {
+          _dbReportError = (e && e.message) ? e.message : String(e);
+          try { console.error("paid_reports write failed (attempt " + attempt + "):", it, chartId, _dbReportError); } catch (_) {}
+          if (attempt < 3) { try { await new Promise(r => setTimeout(r, 150 * attempt)); } catch (_) {} }
+        }
       }
     }
   }
@@ -255,6 +257,7 @@ async function fetchOrderNotes(env, orderId) {
     const n = (order && order.notes) || {};
     return {
       item: n.item ? String(n.item) : "",
+      items: n.items ? String(n.items) : "",
       ref:  n.ref  ? String(n.ref)  : "",
       disc: n.disc ? String(n.disc) : "",
       base: n.base != null ? n.base : null,

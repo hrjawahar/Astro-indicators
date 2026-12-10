@@ -61,6 +61,21 @@ const PRICES = {
   transit_report:  299,
 };
 
+// ── BUNDLE / CART PRICING (volume tiers) ──────────────────────────────────────
+// Authoritative multi-domain pricing. The browser sends a LIST of domain items;
+// the price is computed HERE from the COUNT only (never trusted from the client).
+// Anchored to the owner's permanent birth number (per pricingConfig.json):
+//   1 → ₹1,199   2 → ₹2,398   3 → ₹2,999   4 → ₹3,699
+//   5+ → packs of four at ₹3,699 plus the remainder on the tier table.
+// The three thematic 4-packs are just any-4 selections, so they price at ₹3,699.
+// ⚠️ KEEP IN SYNC with pricingConfig.json (display) if these tiers change.
+const BUNDLE_TIER = { 0: 0, 1: 1199, 2: 2398, 3: 2999, 4: 3699 };
+function bundleTierPrice(n) {
+  if (n <= 4) return BUNDLE_TIER[n] || 0;
+  const packs = Math.floor(n / 4), rem = n % 4;
+  return packs * 3699 + (BUNDLE_TIER[rem] || 0);
+}
+
 // ⚠️ KEEP IN SYNC — friendlyCode()/normalizeCode() exist in FOUR places (no
 //    build step, duplicated by design): site/referral-ui.js,
 //    functions/api/referral.js, functions/api/order.js (this file),
@@ -121,6 +136,44 @@ export async function onRequestPost(context) {
   const item = String(body.item || "");
   const base = PRICES[item];
   const discountCode = String(body.discountCode || "").trim();
+
+  // ── BUNDLE / CART PATH: a set of domain reports, priced by volume tier ───────
+  // body.items = ["domain_career","domain_wealth", …]. Validated + priced here;
+  // the client's amount is never trusted. notes.items carries the set so verify.js
+  // unlocks each domain from the ORDER, not the browser.
+  const items = Array.isArray(body.items) ? [...new Set(body.items.map(String))] : null;
+  if (items && items.length) {
+    for (const it of items) {
+      if (!/^domain_[a-z]+$/.test(it) || PRICES[it] == null) {
+        return json({ error: "Unknown domain in bundle: " + it }, 400);
+      }
+    }
+    const n = items.length;
+    const amount = bundleTierPrice(n);
+    if (preview) return json({ preview: true, items, count: n, amount });
+
+    const keyId = env.RAZORPAY_KEY_ID, secret = env.RAZORPAY_KEY_SECRET;
+    if (!keyId || !secret) {
+      return json({ error: "Razorpay keys not configured in Cloudflare environment variables." }, 500);
+    }
+    const auth = btoa(keyId + ":" + secret);
+    const orderRes = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Basic " + auth },
+      body: JSON.stringify({
+        amount: Math.round(amount * 100),
+        currency: "INR",
+        receipt: "rcpt_bundle" + n + "_" + Date.now(),
+        notes: { items: items.join(","), count: String(n), base: String(n * 1199), charged: String(amount) },
+      }),
+    });
+    if (!orderRes.ok) {
+      const errText = await orderRes.text().catch(() => "");
+      return json({ error: "Razorpay order failed: " + errText.slice(0, 200) }, orderRes.status);
+    }
+    const order = await orderRes.json();
+    return json({ orderId: order.id, amount: order.amount, currency: order.currency, keyId, count: n, amountRupees: amount });
+  }
 
   // ── Discount validation (shared by preview and real orders) ──
   let charged = base, disc = null, codeHash = "";
