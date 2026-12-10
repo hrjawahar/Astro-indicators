@@ -944,31 +944,16 @@ function renderSaturnTransit(st, data) {
     h += ss.phases.map(p => `<div class="chandra-row"><span class="chandra-k">${p.isCurrent ? "★ " : ""}${pLabel[p.name] || p.name} · ${sgn(p.sign)}</span><span class="chandra-v">${my(p.start)} – ${my(p.end)}</span></div>`).join("");
     events.push({ jd: ss.startJD, html: h });
   }
-  if (st.kantaka) {
-    const k = st.kantaka;
-    events.push({ jd: k.startJD, html: `<div class="chandra-row" style="margin-top:10px"><span class="chandra-k">${T.road.kantaka} · ${sgn(k.sign)}</span><span class="chandra-v">${my(k.start)} – ${my(k.end)}${k.isCurrent ? " " + T.road.now : ""}</span></div>` + note(T.desc.kantaka) });
-  }
-  if (st.ashtama) {
-    const a = st.ashtama;
-    events.push({ jd: a.startJD, html: `<div class="chandra-row" style="margin-top:10px"><span class="chandra-k">${T.road.ashtama} · ${sgn(a.sign)}</span><span class="chandra-v">${my(a.start)} – ${my(a.end)}${a.isCurrent ? " " + T.road.now : ""}</span></div>` + note(T.desc.ashtama) });
-  }
+  // C3 — the Kantaka Shani and Ashtama Shani road-ahead lines are removed from the free panel;
+  // the full Sade Sati arc stays. (The engine still computes them; the domain reports use them.)
   events.sort((x, y) => x.jd - y.jd);
   const ahead = events.map(e => e.html).join("");
 
   const PCOV = [["♄", "Saturn"], ["♃", "Jupiter"], ["♂", "Mars"], ["☊", "Rahu"], ["☋", "Ketu"]];
   const pcovChips = PCOV.map(p => `<span style="display:inline-flex;align-items:center;gap:4px;background:rgba(46,125,255,.14);color:var(--text,#EDEBE4);border:1px solid rgba(46,125,255,.42);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:600">${p[0]} ${p[1]}</span>`).join("");
-  const hook = `
-    <div id="transitHook" style="border:1px dashed rgba(201,168,76,.6);border-radius:10px;padding:12px 14px;margin:14px 0 6px;background:rgba(201,168,76,.08)">
-      <div style="font-weight:700;color:var(--ai-gold,#b0821f);font-size:13.5px;margin-bottom:3px">${T.hook.title}</div>
-      <div style="font-size:12.5px;opacity:.88;line-height:1.5">${T.hook.desc}</div>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center">
-        <span style="font-size:10.5px;color:var(--text-dim,#9aa0b8);font-weight:700;text-transform:uppercase;letter-spacing:.05em">${T.hook.covers}</span>${pcovChips}
-      </div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:11px">
-        <button id="transitSampleBtn" style="background:none;border:1px solid rgba(201,168,76,.55);color:var(--ai-gold,#b0821f);border-radius:8px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer">${T.hook.sample}</button>
-        <button class="btn-primary" id="transitBuyBtn" style="width:auto">${T.hook.unlock}</button>
-      </div>
-    </div>`;
+  // C3 — the standalone "Your full Transit Report — ₹299" hook card is removed from the storefront.
+  // Planet Transitions now lives inside every domain report, so the separate upsell card is gone.
+  const hook = "";
 
   host.innerHTML = `
     <h3 class="card-title">${T.title} <span style="background:#2e7dff;color:#fff;font-size:10px;font-weight:800;padding:2px 7px;border-radius:999px;vertical-align:middle;letter-spacing:.04em">NEW</span></h3>

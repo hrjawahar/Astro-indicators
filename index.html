@@ -411,7 +411,7 @@
     <button class="nav-tab ai-paid-tab" data-tab="domainReportTab" data-requires="chart">
       <span class="tab-icon" aria-hidden="true">✦</span> <span>Domain Reports</span> <span class="ai-new-dot">NEW</span> <span class="ai-gold-dot">PAID</span>
     </button>
-    <button class="nav-tab" data-tab="planetsTab" data-requires="chart">
+    <button class="nav-tab ai-owner-only" data-tab="planetsTab" data-requires="chart">
       <span class="tab-icon" aria-hidden="true">⊕</span> <span data-i18n="nav_planets">Planets</span>
     </button>
     <button class="nav-tab" data-tab="referencesTab">
@@ -832,15 +832,9 @@
             <select id="contactType">
               <option value="Feedback" data-i18n="contact_type_feedback">Feedback</option>
               <option value="Suggestions" data-i18n="contact_type_suggestion">Suggestions</option>
-              <option value="Extra MD report" data-i18n="contact_type_mdreport">Need report for other MD periods (₹100 / MD period)</option>
+              <option value="Issues" data-i18n="contact_type_issues">Issues</option>
               <option value="Others" data-i18n="contact_type_other">Others</option>
             </select>
-          </div>
-
-          <div id="contactMDWrap" class="form-group" style="display:none">
-            <label data-i18n="contact_which_md">Which MD period(s) do you want?</label>
-            <input id="contactMD" type="text" data-i18n-ph="contact_which_md_ph" placeholder="e.g. Sun Mahadasha, Moon Mahadasha"/>
-            <span class="form-hint" data-i18n="contact_md_note">₹100 per MD period. We'll contact you with payment and delivery details.</span>
           </div>
 
           <div class="grid-2col">
