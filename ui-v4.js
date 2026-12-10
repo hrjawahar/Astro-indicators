@@ -2146,6 +2146,8 @@ const CONSULT_CONFIG = {
       var samples = [];
       for (var i = 0; i < all.length; i++) {
         var txt = (all[i].textContent || "").trim();
+        // Skip the new image-gallery sample buttons — they wire themselves.
+        if (all[i].hasAttribute("data-sample-gallery")) continue;
         if (/மாதிரி அறிக்கை|view sample report|sample report/i.test(txt) && txt.length < 40) samples.push(all[i]);
       }
       samples.forEach(function (el, idx) {
