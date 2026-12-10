@@ -109,7 +109,8 @@ const I18N = {
     intro_see_sample:  "See a sample report →",
     intro_see_sample_note: "A real example — with the final section locked.",
     howflow_head:      "From your birth details to your blueprint — in minutes",
-    intro_title:       "Your life, read from your own charts.",
+    intro_title:       "Your life, read from <span class='hl-gold'>your own charts.</span>",
+    form_trust_pay:    "⚡ UPI · Cards · GPay · PhonePe &nbsp;·&nbsp; 🔒 No marketing, ever &nbsp;·&nbsp; 📄 Keep the PDF forever",
     intro_body_1:      "A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.",
     intro_body_2:      "Every interpretation is generated from your specific chart, not generic zodiac text. The calculation uses the Swiss Ephemeris engine — the same precision standard used by NASA and professional Jyotish astrologers worldwide.",
 
@@ -147,7 +148,7 @@ const I18N = {
     form_house:        "House system",
     pn_title:          "Why birth time matters",
     pn_body:           "A 4-minute error in birth time shifts the Lagna by 1°. That can move it into a different sign entirely, changing your entire chart. Use hospital records or birth certificates wherever possible.",
-    btn_generate:      "Generate Chart & Insights",
+    btn_generate:      "See my free chart →",
     saved_charts:      "Saved Charts",
     saved_empty:       "No saved charts yet. Generate a chart and press Save.",
 
@@ -341,7 +342,7 @@ const I18N = {
 
     intro_see_sample:  "மாதிரி அறிக்கையைப் பார் →",
     intro_see_sample_note: "உண்மையான உதாரணம் — இறுதிப் பகுதி பூட்டப்பட்டுள்ளது.",
-    intro_title:       "உங்கள் வாழ்க்கை, உங்கள் சொந்த ஜாதகத்திலிருந்து வாசிக்கப்படுகிறது.",
+    intro_title:       "உங்கள் வாழ்க்கை, <span class='hl-gold'>உங்கள் சொந்த ஜாதகத்திலிருந்து</span> வாசிக்கப்படுகிறது.",
     intro_body_1:      "உங்கள் வாழ்க்கையின் ஒரு பகுதியை மையமாகக் கொண்டு — திருமணம், தொழில், ஆரோக்கியம், செல்வம் மற்றும் பல — எளிய மொழியில் ஒரு வேத வாசிப்பு. கச்சா அட்டவணைகள் இல்லை, பயமுறுத்தி விற்பனை இல்லை. உங்கள் ஜாதகம் மட்டும், தெளிவாக விளக்கப்படுகிறது.",
     intro_body_2:      "ஒவ்வொரு விளக்கமும் உங்கள் குறிப்பிட்ட ஜாதகத்திலிருந்து உருவாக்கப்படுகிறது. கணக்கீடு ஸ்விஸ் எபிமெரிஸ் இயந்திரத்தைப் பயன்படுத்துகிறது — நாசா மற்றும் தொழில்முறை ஜோதிடர்கள் பயன்படுத்தும் அதே துல்லியத் தரம்.",
 
@@ -564,7 +565,7 @@ const I18N = {
 
     intro_see_sample:  "నమూనా నివేదికను చూడండి →",
     intro_see_sample_note: "నిజమైన ఉదాహరణ — చివరి విభాగం లాక్ చేయబడింది.",
-    intro_title:       "మీ జీవితం, మీ స్వంత జాతకం నుండి చదవబడింది.",
+    intro_title:       "మీ జీవితం, <span class='hl-gold'>మీ స్వంత జాతకం</span> నుండి చదవబడింది.",
     intro_body_1:      "మీ జీవితంలోని ఒక రంగంపై కేంద్రీకృతమై — వివాహం, వృత్తి, ఆరోగ్యం, సంపద మరియు మరిన్ని — సరళమైన భాషలో ఒక వేద విశ్లేషణ. ముడి పట్టికలు లేవు, భయపెట్టి అమ్మడం లేదు. మీ జాతకం మాత్రమే, స్పష్టంగా వివరించబడింది.",
     intro_body_2:      "ప్రతి వివరణ మీ నిర్దిష్ట జాతకం నుండి రూపొందించబడింది. లెక్కింపు స్విస్ ఎఫిమెరిస్ ఇంజిన్‌ను ఉపయోగిస్తుంది — నాసా మరియు వృత్తిపరమైన జ్యోతిష్కులు ఉపయోగించే అదే ఖచ్చితత్వ ప్రమాణం.",
 
@@ -787,7 +788,7 @@ const I18N = {
 
     intro_see_sample:  "नमूना रिपोर्ट देखें →",
     intro_see_sample_note: "एक वास्तविक उदाहरण — अंतिम भाग लॉक है।",
-    intro_title:       "आपका जीवन, आपकी अपनी कुंडली से पढ़ा गया।",
+    intro_title:       "आपका जीवन, <span class='hl-gold'>आपकी अपनी कुंडली</span> से पढ़ा गया।",
     intro_body_1:      "आपके जीवन के एक क्षेत्र पर केंद्रित — विवाह, करियर, स्वास्थ्य, धन और बहुत कुछ — सरल भाषा में एक वैदिक पठन। कोई कच्ची तालिकाएँ नहीं, कोई डरावनी बिक्री नहीं। बस आपकी कुंडली, स्पष्ट रूप से समझाई गई।",
     intro_body_2:      "हर व्याख्या आपकी विशिष्ट कुंडली से उत्पन्न होती है। गणना स्विस एफेमेरिस इंजन का उपयोग करती है — वही सटीकता मानक जिसका उपयोग नासा और पेशेवर ज्योतिषी करते हैं।",
 
@@ -1010,7 +1011,7 @@ const I18N = {
 
     intro_see_sample:  "ಮಾದರಿ ವರದಿಯನ್ನು ನೋಡಿ →",
     intro_see_sample_note: "ನಿಜವಾದ ಉದಾಹರಣೆ — ಕೊನೆಯ ಭಾಗ ಲಾಕ್ ಆಗಿದೆ.",
-    intro_title:       "ನಿಮ್ಮ ಜೀವನ, ನಿಮ್ಮ ಸ್ವಂತ ಜಾತಕದಿಂದ ಓದಲಾಗಿದೆ.",
+    intro_title:       "ನಿಮ್ಮ ಜೀವನ, <span class='hl-gold'>ನಿಮ್ಮ ಸ್ವಂತ ಜಾತಕದಿಂದ</span> ಓದಲಾಗಿದೆ.",
     intro_body_1:      "ನಿಮ್ಮ ಜೀವನದ ಒಂದು ಕ್ಷೇತ್ರವನ್ನು ಕೇಂದ್ರೀಕರಿಸಿ — ಮದುವೆ, ವೃತ್ತಿ, ಆರೋಗ್ಯ, ಸಂಪತ್ತು ಮತ್ತು ಹೆಚ್ಚಿನವು — ಸರಳ ಭಾಷೆಯಲ್ಲಿ ಒಂದು ವೈದಿಕ ಓದು. ಕಚ್ಚಾ ಕೋಷ್ಟಕಗಳಿಲ್ಲ, ಭಯಪಡಿಸಿ ಮಾರಾಟವಿಲ್ಲ. ಕೇವಲ ನಿಮ್ಮ ಜಾತಕ, ಸ್ಪಷ್ಟವಾಗಿ ವಿವರಿಸಲಾಗಿದೆ.",
     intro_body_2:      "ಪ್ರತಿ ವ್ಯಾಖ್ಯಾನವೂ ನಿಮ್ಮ ನಿರ್ದಿಷ್ಟ ಜಾತಕದಿಂದ ರಚಿಸಲ್ಪಟ್ಟಿದೆ. ಲೆಕ್ಕಾಚಾರ ಸ್ವಿಸ್ ಎಫಿಮೆರಿಸ್ ಎಂಜಿನ್ ಬಳಸುತ್ತದೆ — ನಾಸಾ ಮತ್ತು ವೃತ್ತಿಪರ ಜ್ಯೋತಿಷಿಗಳು ಬಳಸುವ ಅದೇ ನಿಖರ ಮಾನದಂಡ.",
 
@@ -1233,7 +1234,7 @@ const I18N = {
 
     intro_see_sample:  "മാതൃകാ റിപ്പോർട്ട് കാണുക →",
     intro_see_sample_note: "യഥാർത്ഥ ഉദാഹരണം — അവസാന ഭാഗം ലോക്ക് ചെയ്തിരിക്കുന്നു.",
-    intro_title:       "നിങ്ങളുടെ ജീവിതം, നിങ്ങളുടെ സ്വന്തം ജാതകത്തിൽ നിന്ന് വായിച്ചത്.",
+    intro_title:       "നിങ്ങളുടെ ജീവിതം, <span class='hl-gold'>നിങ്ങളുടെ സ്വന്തം ജാതകത്തിൽ</span> നിന്ന് വായിച്ചത്.",
     intro_body_1:      "നിങ്ങളുടെ ജീവിതത്തിലെ ഒരു മേഖലയെ കേന്ദ്രീകരിച്ച് — വിവാഹം, ജോലി, ആരോഗ്യം, സമ്പത്ത് തുടങ്ങിയവ — ലളിതമായ ഭാഷയിൽ ഒരു വേദ വായന. അസംസ്കൃത പട്ടികകളില്ല, ഭയപ്പെടുത്തി വിൽക്കലില്ല. നിങ്ങളുടെ ജാതകം മാത്രം, വ്യക്തമായി വിശദീകരിച്ചിരിക്കുന്നു.",
     intro_body_2:      "ഓരോ വ്യാഖ്യാനവും നിങ്ങളുടെ പ്രത്യേക ജാതകത്തിൽ നിന്നാണ് സൃഷ്ടിക്കപ്പെടുന്നത്. കണക്കുകൂട്ടൽ സ്വിസ് എഫിമെരിസ് എഞ്ചിൻ ഉപയോഗിക്കുന്നു — നാസയും പ്രൊഫഷണൽ ജ്യോതിഷികളും ഉപയോഗിക്കുന്ന അതേ കൃത്യതാ നിലവാരം.",
 

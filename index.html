@@ -456,12 +456,19 @@
         <div class="hero-2col">
           <div class="hero-copy">
             <div class="free-badge" data-i18n="intro_free_badge">✦ Free · No signup · Read your chart in 6 languages</div>
-            <h2 class="intro-title" data-i18n="intro_title">Your life, read from your own charts.</h2>
+            <h2 class="intro-title" data-i18n-html="intro_title">Your life, read from <span class="hl-gold">your own charts.</span></h2>
             <p class="intro-body" data-i18n="intro_body_1">A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.</p>
             <p class="intro-trust" data-i18n="intro_body_2">Swiss Ephemeris precision · Lahiri Ayanamsa · interpreted for your exact chart, never generic.</p>
             <div class="intro-sample-cta">
               <button type="button" class="btn-sample-preview" data-sample-gallery="self" data-i18n="intro_see_sample">See a sample report →</button>
               <span class="intro-sample-note" data-i18n="intro_see_sample_note">A real example — with the final section locked.</span>
+            </div>
+            <div class="howflow howflow-hero" aria-label="How it works">
+              <div class="howflow-step"><span class="hf-n">1</span><b>Enter birth details</b><span>Name, date, time, place</span></div>
+              <div class="howflow-step"><span class="hf-n">2</span><b>See your free chart</b><span>D1 &amp; D9, instantly</span></div>
+              <div class="howflow-step"><span class="hf-n">3</span><b>Pick a domain</b><span>Marriage, career, health…</span></div>
+              <div class="howflow-step"><span class="hf-n">4</span><b>Read on screen</b><span>Plain English</span></div>
+              <div class="howflow-step"><span class="hf-n">5</span><b>Download &amp; keep</b><span>Your PDF, forever</span></div>
             </div>
           </div>
 
@@ -471,31 +478,35 @@
               <label><span data-i18n="form_name">Full name</span></label>
               <input id="inputName" type="text" data-i18n-ph="form_name_ph" placeholder="e.g. Ravi Kumar"/>
             </div>
-            <div class="form-group">
-              <label data-i18n="form_dob">Date of birth</label>
-              <input id="inputDOB" type="date"/>
+            <div class="form-row">
+              <div class="form-group">
+                <label data-i18n="form_dob">Date of birth</label>
+                <input id="inputDOB" type="date"/>
+              </div>
+              <div class="form-group">
+                <label><span data-i18n="form_tob">Time of birth</span> <span class="form-hint" data-i18n="form_tob_24h">(24-hour, e.g. 14:35)</span></label>
+                <input id="inputTOB" type="time"/>
+              </div>
             </div>
-            <div class="form-group">
-              <label><span data-i18n="form_gender">Gender</span> <span class="form-hint" data-i18n="form_gender_hint">(used for classical spouse-significator rules)</span></label>
-              <select id="inputGender" required>
-                <option value="" disabled selected data-i18n="gender_select">Select…</option>
-                <option value="male" data-i18n="gender_male">Male</option>
-                <option value="female" data-i18n="gender_female">Female</option>
-                <option value="unspecified" data-i18n="gender_unspecified">Rather not say</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label><span data-i18n="form_marital">Marital status</span> <span class="form-hint" data-i18n="form_marital_hint">(optional — lets the reading speak to your exact situation)</span></label>
-              <select id="inputMaritalStatus">
-                <option value="" selected data-i18n="marital_blank">Prefer not to say</option>
-                <option value="unmarried" data-i18n="marital_unmarried">Unmarried</option>
-                <option value="married" data-i18n="marital_married">Married</option>
-                <option value="separated_divorced" data-i18n="marital_separated">Separated / Divorced</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label><span data-i18n="form_tob">Time of birth</span> <span class="form-hint" data-i18n="form_tob_hint">(as exact as possible — even ±5 min matters)</span> <span class="form-hint" data-i18n="form_tob_24h">(24-hour format, e.g. 14:35)</span></label>
-              <input id="inputTOB" type="time"/>
+            <div class="form-row">
+              <div class="form-group">
+                <label><span data-i18n="form_gender">Gender</span> <span class="form-hint" data-i18n="form_gender_hint">(used for classical spouse-significator rules)</span></label>
+                <select id="inputGender" required>
+                  <option value="" disabled selected data-i18n="gender_select">Select…</option>
+                  <option value="male" data-i18n="gender_male">Male</option>
+                  <option value="female" data-i18n="gender_female">Female</option>
+                  <option value="unspecified" data-i18n="gender_unspecified">Rather not say</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label><span data-i18n="form_marital">Marital status</span> <span class="form-hint" data-i18n="form_marital_hint">(optional — lets the reading speak to your exact situation)</span></label>
+                <select id="inputMaritalStatus">
+                  <option value="" selected data-i18n="marital_blank">Prefer not to say</option>
+                  <option value="unmarried" data-i18n="marital_unmarried">Unmarried</option>
+                  <option value="married" data-i18n="marital_married">Married</option>
+                  <option value="separated_divorced" data-i18n="marital_separated">Separated / Divorced</option>
+                </select>
+              </div>
             </div>
             <div class="form-group">
               <label><span data-i18n="form_pob">Place of birth</span> <span class="form-hint" data-i18n="form_pob_hint">— type a city name and select from the list</span></label>
@@ -520,25 +531,15 @@
             </div>
             <div class="generate-row">
               <button id="generateBtn" class="btn-primary">
-                <span id="generateBtnText" data-i18n="btn_generate">Generate Chart &amp; Insights</span>
+                <span id="generateBtnText" data-i18n="btn_generate">See my free chart →</span>
               </button>
               <div id="statusMsg" class="status-msg"></div>
             </div>
             <div class="generate-trust">Free · No signup · Read your chart in 6 languages</div>
+            <div class="form-trust" data-i18n-html="form_trust_pay">⚡ UPI · Cards · GPay · PhonePe &nbsp;·&nbsp; 🔒 No marketing, ever &nbsp;·&nbsp; 📄 Keep the PDF forever</div>
             <div id="errorBox" class="error-box hidden"></div>
           </div>
 
-        </div>
-
-        <div class="howflow-band">
-          <h3 class="howflow-head" data-i18n="howflow_head">From your birth details to your blueprint — in minutes</h3>
-          <div class="howflow" aria-label="How it works">
-            <div class="howflow-step"><span class="hf-n">1</span><b>Enter birth details</b><span>Name, date, time, place</span></div>
-            <div class="howflow-step"><span class="hf-n">2</span><b>See your free chart</b><span>D1 &amp; D9, instantly</span></div>
-            <div class="howflow-step"><span class="hf-n">3</span><b>Pick a domain</b><span>Marriage, career, health…</span></div>
-            <div class="howflow-step"><span class="hf-n">4</span><b>Read on screen</b><span>Plain English</span></div>
-            <div class="howflow-step"><span class="hf-n">5</span><b>Download &amp; keep</b><span>Your PDF, forever</span></div>
-          </div>
         </div>
 
         <div class="card">

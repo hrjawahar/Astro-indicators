@@ -304,7 +304,52 @@ main { min-height: calc(100vh - 130px); }
   align-self: start;
   border-color: var(--gold-dim);
   box-shadow: 0 24px 60px -30px rgba(0,0,0,0.6);
+  position: relative;
+  z-index: 1;
 }
+.hero-copy { position: relative; z-index: 1; }
+
+/* gold-accented phrase in the headline */
+.hl-gold { color: var(--gold); }
+
+/* soft moon glow behind the form's top-right (matches the concept) */
+.hero-2col { position: relative; }
+.hero-2col::after {
+  content: "";
+  position: absolute;
+  top: -54px;
+  right: -22px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(248,227,160,0.5), rgba(248,227,160,0.14) 42%, transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* paired form rows (Date+Time, Gender+Marital) — aligned inputs via label min-height */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-row .form-group label { min-height: 2.5em; display: block; }
+@media (max-width: 560px) {
+  .form-row { grid-template-columns: 1fr; }
+  .form-row .form-group label { min-height: 0; }
+}
+
+/* payment + trust line under the form */
+.form-trust { font-size: 11.5px; color: var(--text-dim); text-align: center; margin-top: 8px; line-height: 1.8; }
+
+/* 5-step flow as a vertical timeline inside the left hero column */
+.howflow-hero { display: flex; flex-direction: column; gap: 0; margin-top: 24px; max-width: 480px; overflow: visible; padding: 0; }
+.howflow-hero .howflow-step {
+  display: flex; align-items: center; gap: 11px; text-align: left;
+  background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  border-radius: 0; padding: 10px 0; margin: 0; animation: none; opacity: 1; min-width: 0;
+}
+.howflow-hero .howflow-step:last-child { border-bottom: 0; }
+.howflow-hero .howflow-step::after { display: none; }
+.howflow-hero .hf-n { flex: 0 0 auto; }
+.howflow-hero .howflow-step b { display: inline; margin: 0; font-size: 0.95rem; color: var(--text); }
+.howflow-hero .howflow-step > span:not(.hf-n) { font-size: 0.84rem; color: var(--text-dim); }
 
 /* How-it-works band (full width, below the hero) */
 .howflow-band { margin: 6px 0 22px; }
