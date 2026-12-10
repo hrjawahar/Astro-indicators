@@ -338,6 +338,22 @@
     }
     return subj+" "+_TR_ASPV[r.planet]+" your "+ord(r.dh)+" house of "+r.word+" "+when+", from the "+ord(r.opHouse)+_moonClause(r)+" — it "+_TR_OCC[r.planet]+".";
   }
+  // A7 — a short descriptive read for EVERY slow planet (not only the domain-touching ones), so the
+  // demanding/favourable chip is backed by a sentence or two: what the transit asks, and how to carry
+  // it. For Jupiter and Saturn mid-shift, it also names the houses their aspect falls on.
+  function transitReadLine(r){
+    const subj = r.planet + " in " + r.opSign + (r.dignity ? (", "+r.dignity+",") : "");
+    let moon;
+    if(r.hMoon==null) moon = "moves through the long-range backdrop of your chart";
+    else if(r.onMoon) moon = "is crossing your natal Moon — a significant stretch for your mind, mood and inner life";
+    else if(r.moonFav) moon = "sits in a favourable place from your Moon (the "+ord(r.hMoon)+" from it) — this is the easier, more supportive face of the transit, a time to make use of it";
+    else moon = "sits in a more demanding place from your Moon (the "+ord(r.hMoon)+" from it) — the part that asks for patience and steady care";
+    let asp = "";
+    if((r.planet==="Jupiter"||r.planet==="Saturn") && r.shifting && r.asp && r.asp.length){
+      asp = " As it moves in, its "+(r.planet==="Jupiter"?"expansive, protective":"sobering, disciplining")+" aspect falls on your "+r.asp.map(ord).join(", ")+" houses — those areas feel its hand during the shift.";
+    }
+    return subj+" "+moon+". It "+_TR_OCC[r.planet]+"."+asp;
+  }
   const TRANSIT_NOTE_STR = "Positions are as of today; the incoming sign is shown when a shift falls within about two months, so you see the phase about to open. Transit results are read from your Moon sign (the classical rule); the house numbers are counted from your ascendant. Rahu and Ketu always move together, exactly opposite each other. Regenerate the report to refresh these.";
   function transitSectionHtml(domainKey){
     if(!ENABLE_TRANSIT_OVERLAY) return null;
@@ -352,15 +368,11 @@
       const flag = r.touches ? `<span style="color:#8a6d1f;font-weight:700">● yes</span>` : `<span style="color:#b7ab8c">—</span>`;
       return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(r.planet)}</td><td style="padding:5px 8px">${esc(transitPosLine(r))}</td><td style="padding:5px 8px;white-space:nowrap">${moonCell(r)}</td><td style="padding:5px 8px;text-align:center">${flag}</td></tr>`;
     }).join("");
-    const lead = touching.length
-      ? `<p style="margin:2px 0 8px">The slow planets set the long-range weather. What matters most for your <b>${esc(word)}</b> right now:</p>`
-      : `<p style="margin:2px 0 8px">The slow planets set the long-range weather. In this window none of them touch your <b>${esc(word)}</b> house directly — they shape the broader backdrop below rather than this area.</p>`;
-    const insights = touching.length
-      ? `<ul style="margin:4px 0 8px;padding-left:18px">${touching.map(r=>`<li style="margin:3px 0">${esc(transitInsight(r))}</li>`).join("")}</ul>`
-      : "";
+    const lead = `<p style="margin:2px 0 8px">The slow planets set the long-range weather — each runs for a year or more, so it colours the backdrop to every Dasha period in this window. Here is where each one stands and what it asks${touching.length?`, and which of them touch your <b>${esc(word)}</b> directly`:""}:</p>`;
+    const reads = `<ul style="margin:4px 0 10px;padding-left:18px">${rows.map(r=>`<li style="margin:6px 0">${esc(transitReadLine(r))}</li>`).join("")}</ul>`;
     const table = `<table style="width:100%;border-collapse:collapse;font-size:.74rem;line-height:1.3;margin:6px 0">${head}${body}</table>`;
     const note = `<div style="margin:6px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic">${esc(TRANSIT_NOTE_STR)}</div>`;
-    return lead + insights + table + note;
+    return lead + reads + table + note;
   }
   // Insert "Planet Transitions" as its OWN section right after the Timing section. Done client-side
   // (post-translation) so the marker never passes through translation; skipped when no transit data.
@@ -369,7 +381,7 @@
     if(!transitRows(domainKey)) return sections;
     if(sections.some(s=>s && /^\s*»?\s*TRANSITTABLE/i.test(String(s.body||"")))) return sections;
     const out = sections.slice();
-    const sec = { heading:"Planet Transitions — Jupiter, Saturn, Rahu and Ketu", body:"» TRANSITTABLE" };
+    const sec = { heading:"Planet Transitions — Jupiter, Saturn, Rahu and Ketu", body:"» TRANSITTABLE", _pageBreak:true };
     const ti = out.findIndex(s=>s && /timing/i.test(String(s.heading||"")));
     if(ti<0) out.push(sec); else out.splice(ti+1, 0, sec);
     return out;
@@ -390,6 +402,51 @@
       }
     } catch (e) {}
     return "";
+  }
+  // ── A9 — "Pocket reminder" card: a screenshot cue + a QR back to regenerate the report. Reversible
+  //    via ENABLE_POCKET_QR. Uses the vendored qrcode-generator global; degrades to no-QR if absent.
+  const ENABLE_POCKET_QR = true;
+  const POCKET_HEAD  = "Keep this on your phone";
+  const POCKET_BODY  = "Screenshot the Stop · Start · Continue above — that is your whole reading in three lines. When your next planetary period opens, scan the code to come back and generate a fresh report.";
+  const POCKET_QRCAP = "Scan to open your report";
+  function pocketReturnUrl(){
+    const cc = clientCode();
+    return "https://astroindicators.com/" + (cc ? ("?id="+encodeURIComponent(cc)) : "");
+  }
+  function _qrObj(text){
+    try{ if(typeof qrcode!=="function") return null; const q=qrcode(0,"M"); q.addData(String(text)); q.make(); return q; }catch(_){ return null; }
+  }
+  function qrDataUrl(text, cell){ const q=_qrObj(text); if(!q) return ""; try{ return q.createDataURL(cell||4,(cell||4)*2); }catch(_){ return ""; } }
+  function pocketCardHtml(){
+    if(!ENABLE_POCKET_QR) return "";
+    const img = qrDataUrl(pocketReturnUrl(), 4);
+    const qr = img ? `<img src="${img}" alt="QR code to reopen your report" style="width:124px;height:124px;display:block;margin:0 auto;background:#fff;padding:5px">` : "";
+    return `<div style="margin:12px 0;padding:14px 16px;background:#fbf3dc;border:1px solid #e3cf8f;border-radius:10px;text-align:center">
+      <div style="font-weight:800;color:#8a6d1f;font-size:1.05rem;margin-bottom:5px">${POCKET_HEAD}</div>
+      <div style="color:#4a3d1a;font-size:.9rem;line-height:1.5;max-width:460px;margin:0 auto 10px">${POCKET_BODY}</div>
+      ${qr}
+      ${qr?`<div style="color:#8a6d1f;font-size:.78rem;margin-top:6px">${POCKET_QRCAP}</div>`:""}
+    </div>`;
+  }
+  function drawQrPdf(doc, x, y, size, url){
+    const q=_qrObj(url); if(!q) return 0; const n=q.getModuleCount(); if(!n) return 0; const cell=size/n;
+    doc.setFillColor(255,255,255); doc.rect(x-4, y-4, size+8, size+8, "F");
+    doc.setFillColor(0,0,0);
+    for(let r=0;r<n;r++) for(let c=0;c<n;c++){ if(q.isDark(r,c)) doc.rect(x+c*cell, y+r*cell, cell+0.25, cell+0.25, "F"); }
+    return size;
+  }
+  // Insert the pocket card right before the Appendix (so it ends the main report), else after the
+  // Stop/Start/Continue bookend, else at the end. Renderer-injected like the transit section.
+  function withPocketCard(sections, domainKey){
+    if(!ENABLE_POCKET_QR || !Array.isArray(sections)) return sections;
+    if(sections.some(s=>s && /^\s*»?\s*POCKETQR/i.test(String(s.body||"")))) return sections;
+    const out = sections.slice();
+    const sec = { heading:POCKET_HEAD, body:"» POCKETQR", _pocket:true };
+    const apIdx = out.findIndex(s=>s && s._hardBreak);
+    if(apIdx>=0){ out.splice(apIdx, 0, sec); return out; }
+    const bkIdx = out.findIndex(s=>s && /before you go/i.test(String(s.heading||"")));
+    if(bkIdx>=0){ out.splice(bkIdx+1, 0, sec); return out; }
+    out.push(sec); return out;
   }
   function fmtWin(w){ const f=s=>{const d=new Date(s);return d.toLocaleString("en-IN",{month:"short",year:"numeric"});};
     return f(w.start_iso)+" – "+f(w.end_iso); }
@@ -418,6 +475,7 @@
   function exportWordDoc(fileBase, title, subtitle, sections, chartTableHtml, identityHtml, docFacts){
     try{
       sections = withTransitSection(sections, _domCtx && _domCtx.domainKey);
+      sections = withPocketCard(sections, _domCtx && _domCtx.domainKey);
       const f0 = (window.currentData && window.currentData.form) || {};
       const cc = clientCode();
       const noteHtml = `<div style="background:#fbf6e6;border:1px solid #e2cf8f;border-radius:8px;padding:12px 14px;margin:14px 0">
@@ -443,7 +501,7 @@
           pre = (_wFirstSec ? (SLOW_READ_TIP ? _wBreak + slowReadHtml() : "") : _wBreak) +
             `<p style="margin:14px 0 6px"><span style="background:#c9a84c;color:#ffffff;font-weight:bold;padding:1px 8px;font-size:11pt">&nbsp;${sec._sectionStart.n}&nbsp;</span> <span style="font-weight:bold;letter-spacing:.08em;color:#8a6d1f;font-size:10pt">${esc4doc(String(sec._sectionStart.label).toUpperCase())}</span></p>`;
           _wFirstSec = false;
-        } else if(sec._hardBreak){ pre = _wBreak; }
+        } else if(sec._hardBreak){ pre = _wBreak; } else if(sec._pageBreak){ pre = _wBreak; }  // A7: Planet Transitions on its own page
         const mkw = (s)=>esc4doc(s).replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\*([^*]+)\*/g,"<em>$1</em>").replace(/\*/g,"");
         const lines = String(sec.body||"").split(/\n\s*\n|\n/).map(x=>x.trim()).filter(Boolean);
         let paras = "", whyBuf=[], ulBuf=[];
@@ -460,6 +518,7 @@
           if(TLm){ flushWhy(); flushUl(); paras += TLW(TLm[1]); }
           else if(/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += dashaTableHtml(docFacts); }
           else if(/^\s*\**\s*»?\s*\**\s*TRANSITTABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += (transitSectionHtml(_domCtx && _domCtx.domainKey) || ""); }
+          else if(/^\s*\**\s*»?\s*\**\s*POCKETQR\b/i.test(p.replace(/^\s*[-•]\s*/,""))){ flushWhy(); flushUl(); paras += pocketCardHtml(); }
           else if(p.indexOf("» ")===0){ flushUl(); whyBuf.push(mkw(p.slice(2))); }
           else if(p.indexOf("### ")===0){ flushWhy(); flushUl(); paras += `<p style="margin:12px 0 4px;font-weight:bold;color:#b0821f;font-size:12pt">${mkw(p.slice(4))}</p>`; }
           else if(p.indexOf("- ")===0){ flushWhy(); ulBuf.push(mkw(p.slice(2))); }
@@ -940,6 +999,7 @@
       if (TL) { flushWhy(); flushUl(); bodyHtml += timelineBarHtml(TL[1]); return; }
       if (/^\s*\**\s*»?\s*\**\s*DASHATABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += dashaTableHtml(facts); return; }
       if (/^\s*\**\s*»?\s*\**\s*TRANSITTABLE\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += (transitSectionHtml(_domCtx && _domCtx.domainKey) || ""); return; }
+      if (/^\s*\**\s*»?\s*\**\s*POCKETQR\b/i.test(p.replace(/^\s*[-•]\s*/,""))) { flushWhy(); flushUl(); bodyHtml += pocketCardHtml(); return; }
       if (p.indexOf("» ") === 0) { flushUl(); techBuf.push(mk(p.slice(2))); }
       else if (p.indexOf("### ") === 0) { flushWhy(); flushUl(); const sh = splitHeading(p.slice(4)); bodyHtml += `<div style="font-weight:700;color:#5A4410;font-size:1.05em;margin:14px 0 4px">${mk(sh.head)}</div>`; if (sh.rest) bodyHtml += `<p style="margin:6px 0">${mk(sh.rest)}</p>`; }
       else if (p.indexOf("- ") === 0) { flushWhy(); ulBuf.push(mk(p.slice(2))); }
@@ -1583,6 +1643,18 @@
     // dignity suffix for a divisional cell — read STRICTLY from that chart's own dignity, shown only
     // when non-Neutral so the compact columns don't widen for ordinary placements.
     const digSuffix = (pl)=> (pl && pl.dignity && pl.dignity!=="Neutral") ? " · "+GDIG(pl.dignity) : "";
+    // A8 — Lagna (Asc) row so the ascendant is always visible, even with no planet in the 1st house.
+    const d1Lag = facts.d1.lagnaSign || "";
+    const d9Lag = (facts.d9 && facts.d9.lagnaSign) || "";
+    const vLag  = (facts.vargaChart && facts.vargaChart.lagnaSign) || "";
+    const lagDeg = (facts.d1.lagnaDegree!=null) ? (" "+facts.d1.lagnaDegree.toFixed(1)+"°") : "";
+    const lagnaRow = d1Lag ? `<tr style="border-bottom:1px solid rgba(201,168,76,.35);background:#fbf3dc">
+        <td style="font-weight:700;padding:2px 4px;color:#8a6d1f">Lagna (Asc)</td>
+        <td style="padding:2px 4px;font-weight:600">${esc(GS(d1Lag))}${esc(lagDeg)}</td>
+        <td style="padding:2px 4px">${d9Lag?esc(GS(d9Lag)):"—"}</td>
+        ${showVarga?`<td style="padding:2px 4px">${vLag?esc(GS(vLag)):"—"}</td>`:""}
+        <td style="opacity:.8;padding:2px 4px">Your ascendant — the point all houses count from.</td>
+      </tr>` : "";
     const rows = PLANETS.filter(p=>d1P[p]).map(p => {
       const a = d1P[p];
       const d9h = d9P[p] ? ((d9P[p].sign ? GS(d9P[p].sign)+" " : "")+GHOUSE(d9P[p].house)+digSuffix(d9P[p])) : "—";
@@ -1603,7 +1675,7 @@
           <th style="padding:3px 4px">${esc(chartCol('planet'))}</th><th style="padding:3px 4px">${esc(chartCol('d1'))}</th>
           <th style="padding:3px 4px">${esc(chartCol('d9'))}</th>${showVarga?`<th style="padding:3px 4px">${esc(vLabel)}</th>`:""}
           <th style="padding:3px 4px">${esc(chartCol('note'))}</th></tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${lagnaRow}${rows}</tbody>
       </table>
       <div class="foot" style="margin-top:8px;font-size:.72rem">${esc(chartFoot())}</div>
       <span class="pnum">${pnum}</span></div>`;
@@ -1625,6 +1697,11 @@
     const vP = (facts.vargaChart && facts.vargaChart.placements) || null;
     const vLabel = facts.divisional || (domainKey==="marriage"?"D9":"—");
     const showVarga = domainKey !== "marriage";
+    // A8 — Lagna (Asc) so the ascendant is visible even with no planet in the 1st house.
+    const d1Lag = facts.d1.lagnaSign || "";
+    const d9Lag = (facts.d9 && facts.d9.lagnaSign) || "";
+    const vLag  = (facts.vargaChart && facts.vargaChart.lagnaSign) || "";
+    const lagDeg = (facts.d1.lagnaDegree!=null) ? (" "+facts.d1.lagnaDegree.toFixed(1)+"°") : "";
     // ENGLISH Word may still be run through Google Translate by the reader, so it uses the
     // context-safe LINE format (isolated cells become "Ford"/"மீனா"). The AI-translated path
     // (picker) renders a proper TABLE from the glossary — nothing context-blind touches it.
@@ -1638,9 +1715,10 @@
         const dn = degNakStr(a) ? (" · "+degNakStr(a)) : "";
         return `<p style="margin:3px 0;font-size:10.5pt"><b>${esc(p)}</b> — ${esc(a.sign)}, ${esc(ordK(a.house))} house${esc(dig)}${esc(dn)}${esc(d9h)}${esc(vh)}${esc(note)}</p>`;
       }).join("");
+      const lagLine = d1Lag ? `<p style="margin:3px 0 7px;font-size:10.5pt;background:#fbf3dc;padding:4px 7px"><b>Lagna (Asc)</b> — ${esc(d1Lag)} rising${esc(lagDeg)}${d9Lag?" · D9 "+esc(d9Lag):""}${(showVarga&&vLag)?" · "+esc(vLabel)+" "+esc(vLag):""} — your ascendant, the point all houses are counted from.</p>` : "";
       return `<h2 style="color:#b0821f;margin:18px 0 6px">Chart Comparison — D1 · D9${showVarga?" · "+esc(vLabel):""}</h2>
         <p style="margin:0 0 8px;font-size:10pt;color:#555">Where a planet holds strength across more than one chart, that agreement is the most reliable signal in your reading. Houses are counted from each chart's own ascendant.</p>
-        ${lines}`;
+        ${lagLine}${lines}`;
     }
     const cell = 'style="padding:3px 7px;border:1px solid #e2cf8f"';
     const th = 'style="padding:3px 7px;border:1px solid #e2cf8f;text-align:left;background:#fbf6e6;color:#8a6d1f"';
@@ -1656,11 +1734,12 @@
         <td ${cell}>${esc(chartNote(p,d1P,facts))}</td>
       </tr>`;
     }).join("");
+    const lagRowT = d1Lag ? `<tr style="background:#fbf3dc"><td ${cell}><b>Lagna (Asc)</b></td><td ${cell}><b>${esc(GS(d1Lag))}${esc(lagDeg)}</b></td><td ${cell}>${d9Lag?esc(GS(d9Lag)):"—"}</td>${showVarga?`<td ${cell}>${vLag?esc(GS(vLag)):"—"}</td>`:""}<td ${cell}>Your ascendant</td></tr>` : "";
     return `<h2 style="color:#b0821f;margin:18px 0 6px">${esc(chartHeading(vLabel,showVarga))}</h2>
       <p style="margin:0 0 8px;font-size:10pt;color:#555">${esc(chartIntro())}</p>
       <table style="border-collapse:collapse;font-size:10pt;width:100%">
         <thead><tr><th ${th}>${esc(chartCol('planet'))}</th><th ${th}>${esc(chartCol('d1'))}</th><th ${th}>${esc(chartCol('d9'))}</th>${showVarga?`<th ${th}>${esc(vLabel)}</th>`:""}<th ${th}>${esc(chartCol('note'))}</th></tr></thead>
-        <tbody>${rows}</tbody>
+        <tbody>${lagRowT}${rows}</tbody>
       </table>
       <p style="margin:6px 0 0;font-size:9pt;color:#777;font-style:italic">${esc(chartFoot())}</p>`;
   }
@@ -1822,6 +1901,7 @@
 
   function domainSectionsToPages(domainKey, sections) {
     sections = withTransitSection(sections, domainKey);
+    sections = withPocketCard(sections, domainKey);
     const f0 = (window.currentData && window.currentData.form) || {};
     const _idf = (window.currentData && window.currentData.analysis && window.currentData.analysis.domainFacts && window.currentData.analysis.domainFacts[domainKey]) || null;
     const title = (DOMAIN_LABELS[domainKey]||"Domain") + " Blueprint";
@@ -2028,6 +2108,7 @@
   function exportDomainPDF(domainKey, sections) {
     if (!window.jspdf || !window.jspdf.jsPDF) { alert("PDF library not loaded. Refresh and retry."); return; }
     sections = withTransitSection(sections, domainKey);
+    sections = withPocketCard(sections, domainKey);
     try {
       const jsPDF = window.jspdf.jsPDF;
       const doc = new jsPDF({ unit:"pt", format:"a4" });
@@ -2177,19 +2258,17 @@
               const touching = rows.filter(r=>r.touches);
               y += 2;
               doc.setFont("helvetica","normal"); doc.setFontSize(size-1); doc.setTextColor(...INK);
-              const leadStr = touching.length
-                ? ("The slow planets set the long-range weather. What matters most for your "+word+" right now:")
-                : ("The slow planets set the long-range weather. In this window none touch your "+word+" house directly — they shape the broader backdrop below.");
+              const leadStr = "The slow planets set the long-range weather — each runs for a year or more, so it colours the backdrop to every Dasha period in this window. Here is where each one stands and what it asks"+(touching.length?(", and which touch your "+word+" directly"):"")+":";
               const leadL = doc.splitTextToSize(leadStr, CW); kbreak(leadL.length*(size+2)+6);
               leadL.forEach(l=>{ doc.text(l, M, y+(size-1)); y += (size+2); });
               y += 2;
-              touching.forEach(r=>{
-                const t = transitInsight(r); if(!t) return;
-                const bl = doc.splitTextToSize(t, CW-14); kbreak(bl.length*(size+1)+4);
+              rows.forEach(r=>{
+                const t = transitReadLine(r); if(!t) return;
+                const bl = doc.splitTextToSize(t.replace(/→/g,"->"), CW-14); kbreak(bl.length*(size+1)+5);
                 doc.setFillColor(...GOLD); doc.circle(M+4, y+(size-4), 1.3, "F");
                 doc.setTextColor(...INK); doc.setFont("helvetica","normal"); doc.setFontSize(size-1);
                 let by=y+(size-1); bl.forEach(l=>{ doc.text(l, M+12, by); by+=(size+1); });
-                y += bl.length*(size+1) + 3;
+                y += bl.length*(size+1) + 4;
               });
               y += 5;
               const cPl=M+4, cPos=M+58, cMoon=M+276, cFl=M+374, posW=cMoon-cPos-6;
@@ -2219,6 +2298,26 @@
                 y += 9+nL.length*8.5; }
               y += 8;
             }
+            continue;
+          }
+          // » POCKETQR → A9 pocket-reminder card (screenshot cue + QR back to regenerate)
+          if (/^\s*\**\s*»?\s*\**\s*POCKETQR\b/i.test(pg.replace(/^\s*[-•]\s*/,""))){
+            const url = pocketReturnUrl();
+            const bodyL = doc.splitTextToSize(POCKET_BODY, CW-44);
+            const qrSize = 92;
+            const cardH = 24 + bodyL.length*11 + 10 + qrSize + 22;
+            kbreak(cardH+6); y+=2;
+            doc.setFillColor(251,243,220); doc.setDrawColor(227,207,143); doc.setLineWidth(0.6);
+            doc.roundedRect(M, y, CW, cardH, 3, 3, "FD");
+            doc.setFont("helvetica","bold"); doc.setFontSize(12); doc.setTextColor(138,109,31);
+            doc.text(POCKET_HEAD, M+CW/2, y+19, {align:"center"});
+            doc.setFont("helvetica","normal"); doc.setFontSize(9.5); doc.setTextColor(74,61,26);
+            let yy=y+35; bodyL.forEach(l=>{ doc.text(l, M+CW/2, yy, {align:"center"}); yy+=11; });
+            yy += 8;
+            const drew = drawQrPdf(doc, M+CW/2 - qrSize/2, yy, qrSize, url);
+            if(drew){ doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(138,109,31);
+              doc.text(POCKET_QRCAP, M+CW/2, yy+qrSize+14, {align:"center"}); }
+            y += cardH + 8;
             continue;
           }
           // » why-block — one filled gold panel around the whole consecutive run
@@ -2371,9 +2470,14 @@
           // marriage's divisional IS D9 → redundant; and drop any domain's varga column
           // when no planet actually has a varga placement (avoids a column of dashes).
           const showVarga = domainKey !== "marriage" && rows.some(r=>r.vh!=="—");
+          // A8 — Lagna (Asc) as the first row, so the ascendant is visible even with no planet in H1.
+          const d1Lag = facts.d1.lagnaSign || "";
+          const lagDeg = (facts.d1.lagnaDegree!=null) ? (" "+facts.d1.lagnaDegree.toFixed(1)+"°") : "";
+          const lagnaRowP = d1Lag ? { p:"Lagna (Asc)", d1txt: d1Lag+lagDeg, dn:"", d9h:((facts.d9&&facts.d9.lagnaSign)||"—"), vh:((facts.vargaChart&&facts.vargaChart.lagnaSign)||"—"), note:"your ascendant", _lagna:true } : null;
+          const allRows = lagnaRowP ? [lagnaRowP, ...rows] : rows;
           const rowH=20, headH=18;   // taller: the D1 cell carries a second line (degree · nakshatra)
           sectionHeading("Chart Comparison — D1 · D9"+(showVarga?" · "+vLabel:""), 200);
-          const tableH = headH + rows.length*rowH;
+          const tableH = headH + allRows.length*rowH;
           kbreak(tableH+6);
           const cP=M+8;
           // Column x-positions rebalanced so the D9 cell (sign + house, e.g. "Sagittarius 11th")
@@ -2391,14 +2495,15 @@
           y+=headH;
           // rows with zebra striping
           doc.setFontSize(8.5);
-          rows.forEach((r,i)=>{
-            if(i%2===1){ doc.setFillColor(...TBLZEBRA); doc.rect(x0, y, x1-x0, rowH, "F"); }
+          allRows.forEach((r,i)=>{
+            if(r._lagna){ doc.setFillColor(251,243,220); doc.rect(x0, y, x1-x0, rowH, "F"); }
+            else if(i%2===1){ doc.setFillColor(...TBLZEBRA); doc.rect(x0, y, x1-x0, rowH, "F"); }
             const by=y+9;
-            doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...INK); doc.text(r.p, cP, by);
-            doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE);
+            doc.setFont("helvetica","bold"); doc.setFontSize(8.5); doc.setTextColor(...(r._lagna?[138,109,31]:INK)); doc.text(r.p, cP, by);
+            doc.setFont("helvetica",r._lagna?"bold":"normal"); doc.setTextColor(...(r._lagna?[138,109,31]:MUTE));
             doc.text(r.d1txt, colD1, by); doc.text(r.d9h, colD9, by);
             if(showVarga)doc.text(r.vh, colVx, by);
-            doc.setTextColor(120,96,52); doc.text(r.note, colNote, by);   // warm ink: the takeaway
+            doc.setFont("helvetica","normal"); doc.setTextColor(120,96,52); doc.text(r.note, colNote, by);   // warm ink: the takeaway
             if(r.dn){ doc.setFont("helvetica","normal"); doc.setFontSize(6.5); doc.setTextColor(150,150,150); doc.text(r.dn, colD1, by+8); doc.setFontSize(8.5); }
             y+=rowH;
           });
@@ -2431,6 +2536,8 @@
           secStartPage[sec._sectionStart.n] = doc.internal.getNumberOfPages();
         } else if (sec && sec._hardBreak) {
           if (needFreshPage()) newPage();       // Appendix starts clean (orphan fix)
+        } else if (sec && sec._pageBreak) {
+          if (y > M + 40) newPage();            // A7: Planet Transitions gets its own page
         }
         _firstSection = false;
         const firstPara = (String(sec.body||"").split(/\n\s*\n|\n/).find(s=>s.trim())||"").length;
