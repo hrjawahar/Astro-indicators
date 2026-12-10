@@ -12,9 +12,11 @@
 
   // Domains with a real sample built. `pages` = full report length (for the lock copy).
   var SAMPLE_DOMAINS = [
-    { key: "career",   label: "Career",        pages: 12 },
-    { key: "marriage", label: "Marriage",      pages: 14 },
-    { key: "mother",   label: "Mother & Home", pages: 5  }
+    { key: "self",     label: "Self & Character", pages: 18 },
+    { key: "career",   label: "Career",           pages: 12 },
+    { key: "marriage", label: "Marriage",         pages: 14 },
+    { key: "children", label: "Children",         pages: 16 },
+    { key: "mother",   label: "Mother & Home",    pages: 5  }
   ];
 
   function injectCSS() {
