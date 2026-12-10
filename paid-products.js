@@ -81,6 +81,22 @@
       strike(now + 0.16, 432, 0.30, 3.0);   // soft second tap (temple double-strike)
     }catch(_){}
   }
+  // B3 — a gentle reminder to come back to the tab: ring the bell, and if the tab is still hidden,
+  // ring again up to three times, stopping the moment the user focuses the tab. One ring if present.
+  function ringReminder(){
+    try{
+      let n = 0; const MAX = 3; let stopped = false;
+      const onVis = () => { if(!document.hidden){ stopped = true; document.removeEventListener("visibilitychange", onVis); } };
+      document.addEventListener("visibilitychange", onVis);
+      const ring = () => {
+        if(stopped){ document.removeEventListener("visibilitychange", onVis); return; }
+        playTempleBell(); n++;
+        if(n < MAX && document.hidden){ setTimeout(ring, 4000); }
+        else { document.removeEventListener("visibilitychange", onVis); }
+      };
+      ring();
+    }catch(_){ try{ playTempleBell(); }catch(e){} }
+  }
   // Renders a preparing screen with an animated bar; returns {done, stop}. The bar eases
   // toward 92% over an estimate, then done() completes it to 100%.
   function startPreparing(host, label, estMs){
@@ -104,11 +120,14 @@
       else shown = shown + (96 - shown)*0.05;
       const pct = Math.min(96, Math.round(shown));
       el.style.width = pct + "%";
+      // B3 — the bar warms from gold toward green as it fills, so progress reads at a glance.
+      const g = Math.min(1, pct/100), L=(a,b)=>Math.round(a+(b-a)*g);
+      el.style.background = `linear-gradient(90deg,rgb(${L(176,74)},${L(130,143)},${L(31,58)}),rgb(${L(232,150)},${L(217,201)},${L(174,120)}))`;
       const p = document.getElementById("aiPrepPct");
       if(p) p.textContent = (pct >= 85 ? "Almost ready — finishing the writing… " : "Preparing your reading… ") + pct + "%";
     }, 700);
     return {
-      done(){ clearInterval(iv); const el=document.getElementById("aiPrepBar"); if(el){ el.classList.remove("busy"); el.style.width="100%"; }
+      done(){ clearInterval(iv); const el=document.getElementById("aiPrepBar"); if(el){ el.classList.remove("busy"); el.style.width="100%"; el.style.background="linear-gradient(90deg,#4a8f3a,#9fd07a)"; }
               const p=document.getElementById("aiPrepPct"); if(p) p.textContent="Your reading is ready ✦"; },
       stop(){ clearInterval(iv); const el=document.getElementById("aiPrepBar"); if(el) el.classList.remove("busy"); }
     };
@@ -355,24 +374,33 @@
     return subj+" "+moon+". It "+_TR_OCC[r.planet]+"."+asp;
   }
   const TRANSIT_NOTE_STR = "Positions are as of today; the incoming sign is shown when a shift falls within about two months, so you see the phase about to open. Transit results are read from your Moon sign (the classical rule); the house numbers are counted from your ascendant. Rahu and Ketu always move together, exactly opposite each other. Regenerate the report to refresh these.";
+  // B1 — the transit PROSE now lives in the section body as text, so it rides the AI translation
+  //       (the section used to be injected post-translation and stayed English). The lead, the
+  //       per-planet reads and the methodology note become translatable paragraphs.
+  function transitProseText(domainKey){
+    if(!ENABLE_TRANSIT_OVERLAY) return "";
+    const rows = transitRows(domainKey); if(!rows) return "";
+    const word = _DOMAIN_WORD[domainKey] || "this area";
+    const touching = rows.filter(r=>r.touches);
+    const lead = "The slow planets set the long-range weather — each runs for a year or more, so it colours the backdrop to every Dasha period in this window. Here is where each one stands and what it asks"+(touching.length?(", and which of them touch your "+word+" directly"):"")+":";
+    const reads = rows.map(r=>"- "+transitReadLine(r)).join("\n");
+    return lead + "\n\n" + reads + "\n\n" + TRANSIT_NOTE_STR;
+  }
+  // Renders the TABLE ONLY (the prose is carried by the section body above). The sign/planet names
+  // translate through the GS/GP glossary, so the table reads in the active language too.
   function transitSectionHtml(domainKey){
     if(!ENABLE_TRANSIT_OVERLAY) return null;
     const rows = transitRows(domainKey); if(!rows) return null;
     const word = _DOMAIN_WORD[domainKey] || "this area";
-    const touching = rows.filter(r=>r.touches);
-    const head = `<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">Planet</th><th style="padding:5px 8px">Position (now → next shift)</th><th style="padding:5px 8px;white-space:nowrap">From your Moon</th><th style="padding:5px 8px;white-space:nowrap">${esc(word)}?</th></tr>`;
+    const head = `<tr style="background:#f3eee1;color:#8a6d1f;text-align:left"><th style="padding:5px 8px">${esc(GP?GP("Planet"):"Planet")}</th><th style="padding:5px 8px">Position (now → next shift)</th><th style="padding:5px 8px;white-space:nowrap">From your Moon</th><th style="padding:5px 8px;white-space:nowrap">${esc(word)}?</th></tr>`;
     const moonCell = r => { if(!r.moonLabel) return `<span style="color:#b7ab8c">—</span>`;
       const col = r.onMoon ? "#9a6a1f" : (r.moonFav ? "#5a7a3a" : "#9a5a2a");
       return `<span style="color:${col};font-weight:${r.onMoon?700:400}">${esc(r.moonLabel)}</span>`; };
     const body = rows.map(r=>{
       const flag = r.touches ? `<span style="color:#8a6d1f;font-weight:700">● yes</span>` : `<span style="color:#b7ab8c">—</span>`;
-      return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(r.planet)}</td><td style="padding:5px 8px">${esc(transitPosLine(r))}</td><td style="padding:5px 8px;white-space:nowrap">${moonCell(r)}</td><td style="padding:5px 8px;text-align:center">${flag}</td></tr>`;
+      return `<tr style="border-bottom:1px solid rgba(201,168,76,.12)"><td style="padding:5px 8px;white-space:nowrap;font-weight:600">${esc(GP?GP(r.planet):r.planet)}</td><td style="padding:5px 8px">${esc(transitPosLine(r))}</td><td style="padding:5px 8px;white-space:nowrap">${moonCell(r)}</td><td style="padding:5px 8px;text-align:center">${flag}</td></tr>`;
     }).join("");
-    const lead = `<p style="margin:2px 0 8px">The slow planets set the long-range weather — each runs for a year or more, so it colours the backdrop to every Dasha period in this window. Here is where each one stands and what it asks${touching.length?`, and which of them touch your <b>${esc(word)}</b> directly`:""}:</p>`;
-    const reads = `<ul style="margin:4px 0 10px;padding-left:18px">${rows.map(r=>`<li style="margin:6px 0">${esc(transitReadLine(r))}</li>`).join("")}</ul>`;
-    const table = `<table style="width:100%;border-collapse:collapse;font-size:.74rem;line-height:1.3;margin:6px 0">${head}${body}</table>`;
-    const note = `<div style="margin:6px 0 10px;padding:7px 11px;background:#faf8f3;border-left:2px solid #d8c38a;font-size:.69rem;line-height:1.5;color:#6a5a3a;font-style:italic">${esc(TRANSIT_NOTE_STR)}</div>`;
-    return lead + reads + table + note;
+    return `<table style="width:100%;border-collapse:collapse;font-size:.74rem;line-height:1.3;margin:6px 0">${head}${body}</table>`;
   }
   // Insert "Planet Transitions" as its OWN section right after the Timing section. Done client-side
   // (post-translation) so the marker never passes through translation; skipped when no transit data.
@@ -381,7 +409,7 @@
     if(!transitRows(domainKey)) return sections;
     if(sections.some(s=>s && /^\s*»?\s*TRANSITTABLE/i.test(String(s.body||"")))) return sections;
     const out = sections.slice();
-    const sec = { heading:"Planet Transitions — Jupiter, Saturn, Rahu and Ketu", body:"» TRANSITTABLE", _pageBreak:true };
+    const sec = { heading:"Planet Transitions — Jupiter, Saturn, Rahu and Ketu", body: transitProseText(domainKey)+"\n\n» TRANSITTABLE", _pageBreak:true };
     const ti = out.findIndex(s=>s && /timing/i.test(String(s.heading||"")));
     if(ti<0) out.push(sec); else out.splice(ti+1, 0, sec);
     return out;
@@ -533,6 +561,9 @@
       window.AI_DOCX.downloadHTML(doc, fileBase + ".docx");
     }catch(e){ alert("Sorry \u2014 the Word file could not be generated. Please try the PDF instead."); }
   }
+  // Owner view: the on-screen "Read in" translator is owner-only (B4); customers translate the
+  // downloaded file instead (B5). Detected from the locally-stored owner key.
+  function _isOwner(){ try{ return !!(localStorage.getItem("ai_owner_key")||"").trim(); }catch(e){ return false; } }
   function wireDownloadDropdown(onPdf, onWord){
     const btn = $("dlBtn"), menu = $("dlMenu");
     if(btn) btn.onclick = (e)=>{ e.stopPropagation(); if(menu) menu.style.display = (menu.style.display==="block"?"none":"block"); };
@@ -578,7 +609,7 @@
     "This is a detailed Vedic reading. It names a few traditional terms (planets, houses, D1/D9/D10), but you never need to understand them — the meaning is always written in plain words.",
     "Read it straight through: the plain text carries the insight, and the small gold 'Why this reading' boxes hold the chart detail underneath — skip them unless you're curious. Each section ends with a short theme to carry with you.",
     "Where two or three charts independently agree, the signal is most reliable. Take your time — it deepens as you return to it.",
-    "Prefer your own language? Use the 'Read in' menu below the report to translate the whole report into your language instantly.",
+    "Prefer your own language? Upload the PDF to Google Translate (choose the Documents tab) for a formatted copy — or to ChatGPT, Claude or Gemini for a natural translation or summary in your language.",
     "A mirror for reflection, not a verdict. Read it gently."
   ];
 
@@ -636,12 +667,14 @@
     return `<div style="display:flex;gap:9px;flex-wrap:wrap;margin:14px 0 2px">${steps.map((s,i)=>card(s[0],s[1],s[2],i+1)).join("")}</div>`;
   }
 
+  // B5 — customer translation route (the on-screen translator is owner-only now).
+  const TRANSLATE_TIP = `💡 To read this in your language: upload the <b>PDF</b> to <b>Google Translate</b> (choose the <b>Documents</b> tab) for a formatted copy — or upload it to <b>ChatGPT, Claude or Gemini</b> and ask it to translate or summarise sections into your language.`;
   function downloadDropdownHTML(hasPicker){
     const wordSub = hasPicker ? "" : ` <span class="dl-sub">(for translation)</span>`;
     const pickerTip = `💡 To read this in another language, pick your language from the <b>Read in</b> menu above — it translates the whole report in context. <b>Word</b> downloads in the language you've chosen; the <b>PDF</b> stays in English.`;
     return `<div style="text-align:center" class="dl-col">
-      <div id="dlWrap" class="dl-wrap"><button id="dlBtn" class="pp-pay">Download <span style="font-size:.8em">\u25be</span></button><div id="dlMenu" class="dl-menu"><button id="dlPdf" class="dl-item">PDF</button><button id="dlWord" class="dl-item">Word${wordSub}</button></div></div>
-      <div class="dl-tip">${hasPicker ? pickerTip : window.AI_DOCX ? AI_DOCX.translateTipHTML() :"💡 To read this in your language, use the <b>Word</b> file (not the PDF — it translates far more cleanly): upload it to <b>translate.google.com → Documents</b>."}</div>
+      <div id="dlWrap" class="dl-wrap"><button id="dlBtn" class="pp-pay">Download <span style="font-size:.8em">\u25be</span></button><div id="dlMenu" class="dl-menu">${(_reportLang==="EN")?'<button id="dlPdf" class="dl-item">PDF</button>':''}<button id="dlWord" class="dl-item">Word${wordSub}</button></div></div>
+      <div class="dl-tip">${hasPicker ? pickerTip : TRANSLATE_TIP}</div>
     </div>`;
   }
 
@@ -1046,7 +1079,7 @@
         </div>
         <p style="margin:0 0 8px">Transit always works <b>under your current Dasha</b> (life period): it fine-tunes the timing of what your chart and running period already allow — it never overrides them. Sade Sati and the demanding passages are about <b>maturation and responsibility, not misfortune</b>. Dates are approximate and shift slightly with retrograde motion.</p>
         <p style="margin:0 0 8px"><b>This report keeps pace with the sky.</b> The planets move on, so it reflects the transits as of the date on its cover — it is worth re-reading the current version from time to time, as each new window opens.</p>
-        <p style="margin:0 0 8px">Prefer your own language? Download as <b>Word</b>, then upload it at translate.google.co.in → Documents — Google returns a translated copy.</p>
+        <p style="margin:0 0 8px">Prefer your own language? Upload the <b>PDF</b> to <b>Google Translate</b> (Documents tab) for a formatted copy — or to <b>ChatGPT, Claude or Gemini</b> for a natural translation.</p>
         <p style="margin:0">A mirror for reflection, not a verdict. Read it gently.</p>
       </div>
       <span class="pnum">3</span></div>`);
@@ -1525,10 +1558,13 @@
         return;
       }
       _reportLang = "EN";
-      _domCtx = { domainKey, host, cache: { EN: sections } };   // English source for the language picker
+      // B1 — enrich ONCE (transit + pocket) so the transit prose is part of the cached English and
+      // rides the AI translation; render-time injections then see the markers and no-op (idempotent).
+      const enriched = withPocketCard(withTransitSection(sections, domainKey), domainKey);
+      _domCtx = { domainKey, host, cache: { EN: enriched } };   // English source for the language picker
       prep.done();
-      if (freshlyGenerated) { try { playTempleBell(); } catch (_) {} }  // ring once when a new reading is ready
-      renderDomainFlipbook(host, domainKey, sections);
+      if (freshlyGenerated) { try { ringReminder(); } catch (_) {} }  // ring (up to 3×, stops on tab focus) when ready
+      renderDomainFlipbook(host, domainKey, enriched);
     } catch (e) { prep.stop(); host.innerHTML = `<div class="pp-empty">${esc(e.message)}</div>`; }
   }
 
@@ -2011,15 +2047,28 @@
     if(!ov){ ov = document.createElement("div"); ov.id="fbXlateOv";
       ov.style.cssText="position:absolute;inset:0;background:rgba(20,16,30,.82);display:flex;align-items:center;justify-content:center;z-index:60;border-radius:inherit";
       host.appendChild(ov); }
-    ov.innerHTML = `<div style="text-align:center;color:#f0e6c8;max-width:340px;padding:24px">
+    ov.innerHTML = `<div style="text-align:center;color:#f0e6c8;max-width:360px;padding:24px">
       <div style="font-size:1.6rem;margin-bottom:12px">🌐</div>
-      <div style="font-weight:600;margin-bottom:8px">Translating to ${esc(label)}…</div>
+      <div style="font-weight:600;margin-bottom:10px">Translating to ${esc(label)}…</div>
+      <div style="margin:0 0 7px;height:9px;background:rgba(201,168,76,.18);border:1px solid rgba(201,168,76,.45);border-radius:999px;overflow:hidden">
+        <div id="fbXlateBar" style="height:100%;width:4%;background:linear-gradient(90deg,#b0821f,#e8d9ae);border-radius:999px;transition:width .6s ease"></div></div>
       <div style="font-size:.85rem;opacity:.82;line-height:1.5">This takes about 2–3 minutes. The report is translated in context, so the astrological meaning stays right.</div></div>`;
+    // B3 — animated, greening progress bar for the translation path too.
+    const t0=Date.now(), EST=150000; let shown=4;
+    try{ if(ov._iv) clearInterval(ov._iv); }catch(_){}
+    ov._iv = setInterval(()=>{
+      const el=document.getElementById("fbXlateBar"); if(!el) return;
+      const frac=(Date.now()-t0)/EST; if(frac<1) shown=Math.max(shown,4+frac*84); else shown=shown+(96-shown)*0.05;
+      const pct=Math.min(96,Math.round(shown)); el.style.width=pct+"%";
+      const g=Math.min(1,pct/100),L=(a,b)=>Math.round(a+(b-a)*g);
+      el.style.background=`linear-gradient(90deg,rgb(${L(176,74)},${L(130,143)},${L(31,58)}),rgb(${L(232,150)},${L(217,201)},${L(174,120)}))`;
+    }, 700);
   }
-  function hideTranslateOverlay(){ const ov=document.getElementById("fbXlateOv"); if(ov) ov.remove(); }
+  function hideTranslateOverlay(){ const ov=document.getElementById("fbXlateOv"); if(ov){ try{ if(ov._iv) clearInterval(ov._iv); }catch(_){} ov.remove(); } }
 
   async function onDomainLang(host, domainKey, lang){
     if (!_domCtx || lang === _reportLang) return;
+    try { primeAudio(); } catch (_) {}   // unlock audio in this click gesture, for the ready-chime
     const enSecs = _domCtx.cache.EN;
     if (lang === "EN"){ _reportLang = "EN"; renderDomainFlipbook(host, domainKey, enSecs); return; }
     if (_domCtx.cache[lang]){ _reportLang = lang; renderDomainFlipbook(host, domainKey, _domCtx.cache[lang]); return; }
@@ -2050,7 +2099,9 @@
       _domCtx.scaffoldT = _domCtx.scaffoldT || {};
       _domCtx.scaffoldT[lang] = scT;
       _reportLang = lang;
-      renderDomainFlipbook(host, domainKey, merged);   // rebuilds host → removes the overlay
+      hideTranslateOverlay();                            // clear the overlay timer before rebuild
+      renderDomainFlipbook(host, domainKey, merged);     // rebuilds host → removes the overlay
+      try { ringReminder(); } catch (_) {}               // B3 — ring when the translation is ready
     } catch(e){
       hideTranslateOverlay();
       const sel = $("fbLang"); if(sel) sel.value = _reportLang;
@@ -2073,8 +2124,8 @@
         <div class="dots" id="fbDots"></div>
         <button class="fb-nav" id="fbNext">›</button></div>
       <div class="hint">Swipe, use ← → keys, or tap the dots</div>
-      <div class="fb-dlbar">${domainKey==="exempted" ? "" : langSelectHTML()}<button id="fbFull" class="pp-pay ghost">⛶ Full screen</button>
-        ${domainKey==="exempted" ? '<span style="opacity:.65;font-size:.85em;margin-left:10px">Owner-only · view-only (no download)</span>' : downloadDropdownHTML(true)}</div>`;
+      <div class="fb-dlbar">${(domainKey==="exempted" || !_isOwner()) ? "" : langSelectHTML()}<button id="fbFull" class="pp-pay ghost">⛶ Full screen</button>
+        ${domainKey==="exempted" ? '<span style="opacity:.65;font-size:.85em;margin-left:10px">Owner-only · view-only (no download)</span>' : downloadDropdownHTML(_isOwner())}</div>`;
     bindBook();
     bookRender();
     const enSecs = (_domCtx && _domCtx.cache && _domCtx.cache.EN) || sections;
@@ -2256,21 +2307,9 @@
             if (rows) {
               const word = _DOMAIN_WORD[domainKey] || "this area";
               const touching = rows.filter(r=>r.touches);
+              // Prose (lead + per-planet reads + note) is rendered from the section body above;
+              // this marker draws only the scannable table.
               y += 2;
-              doc.setFont("helvetica","normal"); doc.setFontSize(size-1); doc.setTextColor(...INK);
-              const leadStr = "The slow planets set the long-range weather — each runs for a year or more, so it colours the backdrop to every Dasha period in this window. Here is where each one stands and what it asks"+(touching.length?(", and which touch your "+word+" directly"):"")+":";
-              const leadL = doc.splitTextToSize(leadStr, CW); kbreak(leadL.length*(size+2)+6);
-              leadL.forEach(l=>{ doc.text(l, M, y+(size-1)); y += (size+2); });
-              y += 2;
-              rows.forEach(r=>{
-                const t = transitReadLine(r); if(!t) return;
-                const bl = doc.splitTextToSize(t.replace(/→/g,"->"), CW-14); kbreak(bl.length*(size+1)+5);
-                doc.setFillColor(...GOLD); doc.circle(M+4, y+(size-4), 1.3, "F");
-                doc.setTextColor(...INK); doc.setFont("helvetica","normal"); doc.setFontSize(size-1);
-                let by=y+(size-1); bl.forEach(l=>{ doc.text(l, M+12, by); by+=(size+1); });
-                y += bl.length*(size+1) + 4;
-              });
-              y += 5;
               const cPl=M+4, cPos=M+58, cMoon=M+276, cFl=M+374, posW=cMoon-cPos-6;
               kbreak(20);
               doc.setFillColor(243,238,225); doc.rect(M, y, CW, 14, "F");
@@ -2291,11 +2330,6 @@
                 else { doc.setFont("helvetica","normal"); doc.setTextColor(...MUTE); doc.text("-", cFl, ty); }
                 y += rh;
               });
-              { y+=4; const nL=doc.splitTextToSize(TRANSIT_NOTE_STR, CW-18); kbreak(12+nL.length*8.5);
-                doc.setFillColor(250,248,243); doc.rect(M, y, CW, 9+nL.length*8.5, "F"); doc.setFillColor(216,195,138); doc.rect(M, y, 2, 9+nL.length*8.5, "F");
-                doc.setFont("helvetica","italic"); doc.setFontSize(size-3.5); doc.setTextColor(...MUTE);
-                let ny=y+11; nL.forEach(l=>{ doc.text(l, M+9, ny); ny+=8.5; }); doc.setFont("helvetica","normal");
-                y += 9+nL.length*8.5; }
               y += 8;
             }
             continue;
@@ -2886,7 +2920,7 @@
         and begin to meet your questions with understanding.</p>
         <p style="text-align:center;font-style:italic">Happy reading. We'll meet you again at the end.</p>
         <div style="margin-top:12px;padding:10px 12px;background:rgba(201,168,76,.10);border:1px solid rgba(201,168,76,.4);border-radius:8px;font-size:.82rem">
-          <b>How to read this:</b> you don't need to know astrology to get the value. On a first pass, read the plain-language parts and let the technical detail wash over you; return to it over days — it deepens with re-reading. <b>Prefer your own language?</b> Download this report as <b>Word</b>, then open <b>translate.google.com → Documents</b> and upload the file — Google returns a translated copy to download, no copy-pasting.
+          <b>How to read this:</b> you don't need to know astrology to get the value. On a first pass, read the plain-language parts and let the technical detail wash over you; return to it over days — it deepens with re-reading. <b>Prefer your own language?</b> Upload the <b>PDF</b> to <b>Google Translate</b> (Documents tab) for a formatted copy — or to <b>ChatGPT, Claude or Gemini</b> and ask for a translation or summary in your language.
         </div>
       </div>
       <span class="pnum">${pnum}</span></div>`;
