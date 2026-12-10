@@ -18,6 +18,8 @@
     { key: "marriage", label: "Marriage",         pages: 14 },
     { key: "children", label: "Children",         pages: 16 },
     { key: "health",   label: "Health",           pages: 16 },
+    { key: "fortune",  label: "Father & Fortune", pages: 17 },
+    { key: "foreign",  label: "Foreign",          pages: 15 },
     { key: "mother",   label: "Mother & Home",    pages: 5  }
   ];
 
