@@ -44,7 +44,7 @@ section{padding:60px 0;border-top:1px solid rgba(255,255,255,.05)}
 .star{position:fixed;inset:0;z-index:-1;opacity:.5;pointer-events:none}
 /* nav */
 nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.logo{font-family:var(--disp);font-weight:700;font-size:1.3rem;letter-spacing:.01em}
+.logo{font-family:var(--disp);font-weight:700;font-size:1.6rem;letter-spacing:.01em;line-height:1.05}
 .logo span{color:var(--gold)}
 .tagline{font-size:.76rem;color:var(--muted);font-style:italic}
 </style>
@@ -56,7 +56,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0
 
 <nav>
   <div style="display:flex;align-items:center;gap:11px">
-    <svg width="40" height="40" viewBox="0 0 512 512" aria-hidden="true">
+    <svg width="56" height="56" viewBox="0 0 512 512" aria-hidden="true" style="flex:none">
       <circle cx="256" cy="256" r="150" fill="none" stroke="#f4c73e" stroke-width="2" opacity="0.38"/>
       <circle cx="256" cy="256" r="150" fill="none" stroke="#f4c73e" stroke-width="1.5" stroke-dasharray="3 11" opacity="0.7"/>
       <circle cx="406" cy="256" r="11" fill="#5E8FD4"/>
@@ -72,7 +72,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0
       <circle cx="256" cy="256" r="15" fill="#2c2b54" stroke="#f8e3a0" stroke-width="4"/>
       <circle cx="256" cy="256" r="5" fill="#f8e3a0"/>
     </svg>
-    <div><div class="logo">astro<span>Indicators</span></div><div class="tagline">Built in India — with passion, for purpose 🇮🇳</div></div>
+    <div><div class="logo">astro<span>Indicators</span></div><div class="tagline">Built in India<svg viewBox="0 0 36 24" width="19" height="13" role="img" aria-label="India" style="vertical-align:-2px;margin:0 6px;border-radius:2px"><rect width="36" height="8" y="0" fill="#FF9933"/><rect width="36" height="8" y="8" fill="#fff"/><rect width="36" height="8" y="16" fill="#138808"/><circle cx="18" cy="12" r="3" fill="none" stroke="#0A3A8C" stroke-width="1"/><circle cx="18" cy="12" r=".6" fill="#0A3A8C"/></svg>— with passion, for purpose</div></div>
   </div>
   <div style="display:flex;gap:10px;align-items:center">
     <span class="chip">★ 4.9 · 2,100+ readings</span>
@@ -87,9 +87,11 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0
 .hero .sub{font-size:1.12rem;color:var(--ink-soft);margin-bottom:20px}
 .form-card{background:linear-gradient(170deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 30px 60px -30px rgba(0,0,0,.7)}
 .form-card h3{font-size:1.15rem;margin-bottom:4px}
-.field{margin:12px 0}
+.field{margin:10px 0}
 .field label{display:block;font-size:.76rem;color:var(--muted);font-weight:600;margin-bottom:5px;letter-spacing:.02em}
-.field input{width:100%;background:#17142a;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--ink);font-size:.95rem;font-family:var(--body)}
+.field input,.field select{width:100%;background:#17142a;border:1px solid var(--line);border-radius:10px;padding:11px 13px;color:var(--ink);font-size:.95rem;font-family:var(--body)}
+.field select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f0c43a' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:34px;cursor:pointer}
+.field select:invalid{color:var(--muted)}
 .field .micro{font-size:.72rem;color:var(--muted);margin-top:4px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.hero h1{font-size:2.3rem}}
@@ -111,6 +113,10 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0
     <h3>Enter your birth details</h3>
     <p style="font-size:.84rem;color:var(--muted);margin:0 0 6px">Your free D1 &amp; D9 chart appears instantly.</p>
     <div class="field"><label>Full name</label><input placeholder="e.g. Meera Krishnan"></div>
+    <div class="row2">
+      <div class="field"><label>Gender</label><select required><option value="" disabled selected hidden>Select</option><option>Female</option><option>Male</option><option>Other</option><option>Prefer not to say</option></select></div>
+      <div class="field"><label>Marital status</label><select required><option value="" disabled selected hidden>Select</option><option>Single</option><option>Married</option><option>Engaged</option><option>Separated</option><option>Divorced</option><option>Widowed</option><option>Prefer not to say</option></select></div>
+    </div>
     <div class="row2">
       <div class="field"><label>Date of birth</label><input placeholder="1990 / 06 / 14"><div class="micro">Format: YYYY / MM / DD</div></div>
       <div class="field"><label>Time of birth</label><input placeholder="14:35"><div class="micro">24-hour · HH:MM</div></div>
@@ -258,7 +264,7 @@ nav{display:flex;align-items:center;justify-content:space-between;padding:18px 0
 <!-- FOOTER -->
 <section style="text-align:center;padding:50px 0 70px">
   <div class="logo" style="font-size:1.5rem">astro<span>Indicators</span></div>
-  <p style="color:var(--gold-soft);font-family:var(--disp);font-size:1.1rem;margin:10px 0">Built in India — with passion, for purpose 🇮🇳</p>
+  <p style="color:var(--gold-soft);font-family:var(--disp);font-size:1.1rem;margin:10px 0">Built in India<svg viewBox="0 0 36 24" width="22" height="15" role="img" aria-label="India" style="vertical-align:-3px;margin:0 7px;border-radius:2px"><rect width="36" height="8" y="0" fill="#FF9933"/><rect width="36" height="8" y="8" fill="#fff"/><rect width="36" height="8" y="16" fill="#138808"/><circle cx="18" cy="12" r="3" fill="none" stroke="#0A3A8C" stroke-width="1"/><circle cx="18" cy="12" r=".6" fill="#0A3A8C"/></svg>— with passion, for purpose</p>
   <div style="color:var(--muted);font-size:.82rem;display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:10px">
     <a href="#">References</a><a href="#">Contact / Issues</a><a href="#">Privacy</a><span>© 2026 astroindicators.com</span>
   </div>

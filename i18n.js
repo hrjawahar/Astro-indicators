@@ -80,7 +80,12 @@ const I18N = {
     chart_d9_label: "Navāṁśa chart · D9",
     form_email: "Email",
     form_email_hint: "(required for sending invoice)",
+    form_email_opt: "(optional · backup copy)",
     form_email_ph: "you@example.com",
+    form_whatsapp: "WhatsApp number",
+    form_whatsapp_hint: "(we send your report link here)",
+    form_whatsapp_ph: "+91 ·········",
+    form_whatsapp_note: "📲 Your report link arrives on WhatsApp the moment it's ready. No marketing, ever.",
     // Brand / top bar
     brand_name:        "AstroIndicators",
     brand_sub:         "Horoscope & Life Indication Report · Swiss Ephemeris · Lahiri Ayanamsha",
@@ -101,8 +106,8 @@ const I18N = {
 
     // Landing / intro card
     intro_free_badge:  "✦ Free · No signup · Read your chart in 6 languages",
-    intro_title:       "Your Vedic Birth Chart",
-    intro_body_1:      "Enter your birth details below. The app calculates your complete Vedic horoscope — the precise positions of all planets at the moment of your birth — and interprets what those positions mean across the key areas of your life.",
+    intro_title:       "Your life, read from your own charts.",
+    intro_body_1:      "A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.",
     intro_body_2:      "Every interpretation is generated from your specific chart, not generic zodiac text. The calculation uses the Swiss Ephemeris engine — the same precision standard used by NASA and professional Jyotish astrologers worldwide.",
 
     // Pricing tiles (landing)

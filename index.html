@@ -365,8 +365,8 @@
         </svg>
       </div>
       <div>
-        <div class="brand-name" data-i18n="brand_name">AstroIndicators</div>
-        <div class="brand-sub" data-i18n="brand_sub">Horoscope &amp; Life Indication Report · Swiss Ephemeris · Lahiri Ayanamsha</div>
+        <div class="brand-name">astro<span class="bn-accent">Indicators</span></div>
+        <div class="brand-sub brand-tagline">Built in India<svg viewBox="0 0 36 24" width="18" height="12" role="img" aria-label="India"><rect width="36" height="8" y="0" fill="#FF9933"/><rect width="36" height="8" y="8" fill="#fff"/><rect width="36" height="8" y="16" fill="#138808"/><circle cx="18" cy="12" r="3" fill="none" stroke="#0A3A8C" stroke-width="1"/><circle cx="18" cy="12" r=".6" fill="#0A3A8C"/></svg>— with passion, for purpose</div>
       </div>
     </div>
 
@@ -439,8 +439,8 @@
 
         <div class="card intro-card intro-lean">
           <div class="free-badge" data-i18n="intro_free_badge">✦ Free · No signup · Read your chart in 6 languages</div>
-          <h2 class="intro-title" data-i18n="intro_title">Why is this happening — and what's ahead?</h2>
-          <p class="intro-body" data-i18n="intro_body_1">Your birth chart, read clearly — the precise Vedic positions at your birth, and what they mean for the real areas of your life. Enter your details below to generate it, free.</p>
+          <h2 class="intro-title" data-i18n="intro_title">Your life, read from your own charts.</h2>
+          <p class="intro-body" data-i18n="intro_body_1">A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.</p>
           <p class="intro-trust" data-i18n="intro_body_2">Swiss Ephemeris precision · Lahiri Ayanamsa · interpreted for your exact chart, never generic.</p>
           <div class="howflow" aria-label="How it works">
             <div class="howflow-step"><span class="hf-n">1</span><b>Enter birth details</b><span>Name, date, time, place</span></div>
@@ -457,10 +457,6 @@
             <div class="form-group">
               <label><span data-i18n="form_name">Full name</span></label>
               <input id="inputName" type="text" data-i18n-ph="form_name_ph" placeholder="e.g. Ravi Kumar"/>
-            </div>
-            <div class="form-group">
-              <label><span data-i18n="form_email">Email</span></label>
-              <input id="inputEmail" type="email" data-i18n-ph="form_email_ph" placeholder="you@example.com"/>
             </div>
             <div class="form-group">
               <label data-i18n="form_dob">Date of birth</label>
@@ -499,6 +495,15 @@
                 <input id="inputPlaceDisplay" type="hidden"/>
                 <div id="detectedUTC" class="detected-utc"></div>
               </div>
+            </div>
+            <div class="form-group">
+              <label><span data-i18n="form_whatsapp">WhatsApp number</span> <span class="form-hint form-hint-gold" data-i18n="form_whatsapp_hint">(we send your report link here)</span></label>
+              <input id="inputWhatsApp" type="tel" inputmode="tel" data-i18n-ph="form_whatsapp_ph" placeholder="+91 ·········"/>
+              <div class="form-hint" data-i18n="form_whatsapp_note">📲 Your report link arrives on WhatsApp the moment it's ready. No marketing, ever.</div>
+            </div>
+            <div class="form-group">
+              <label><span data-i18n="form_email">Email</span> <span class="form-hint" data-i18n="form_email_opt">(optional · backup copy)</span></label>
+              <input id="inputEmail" type="email" data-i18n-ph="form_email_ph" placeholder="you@example.com"/>
             </div>
             <div class="generate-row">
               <button id="generateBtn" class="btn-primary">

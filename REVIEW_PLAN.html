@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Final Corrections — Review &amp; Plan</title>
+<meta name="claude:search" content="A finalised working plan for AstroIndicators that organises three input documents (Final Corrections III, Final Corrections IV, and the Pricing backup) into tracked, agreed work items. It confirms what is already built, records the locked decisions (LAMP retired, a permanent-chart price ladder anchored at Rs 1,199, thematic bundles instead of an all-ten report), and lays out report, Tamil, landing-page and pricing changes item by item, in build order. Every item is presentation or UI only; the engine is untouched.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan brief — parchment/indigo, utilitarian. Status chips carry state; two-column item cards. */
+:root{
+  --bg:#f4f1ea; --surface:#fffdf8; --ink:#23201b; --muted:#6c6459; --line:#e2dccf;
+  --accent:#3a3a6b; --accent-soft:#e9e9f2;
+  --done:#3f7d54; --done-bg:#e6f0e8; --ready:#2f6f8f; --ready-bg:#e2eef3;
+  --decide:#9a5a1e; --decide-bg:#f6ebdc; --hold:#8a7f6c; --hold-bg:#efeadf;
+  --display:"Fraunces",Georgia,serif; --body:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#17161a; --surface:#201f25; --ink:#ece8e0; --muted:#a79f92; --line:#333039;
+  --accent:#a9a9e0; --accent-soft:#2a2a3c;
+  --done:#7fc08f; --done-bg:#1f2e23; --ready:#7fc0dd; --ready-bg:#172a33;
+  --decide:#e0a964; --decide-bg:#312717; --hold:#b4a890; --hold-bg:#262219; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#17161a; --surface:#201f25; --ink:#ece8e0; --muted:#a79f92; --line:#333039;
+  --accent:#a9a9e0; --accent-soft:#2a2a3c;
+  --done:#7fc08f; --done-bg:#1f2e23; --ready:#7fc0dd; --ready-bg:#172a33;
+  --decide:#e0a964; --decide-bg:#312717; --hold:#b4a890; --hold-bg:#262219; color-scheme:dark;
+}
+*{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.58;font-size:16px}
+.wrap{max-width:820px;margin:0 auto;padding:40px 20px 90px}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;line-height:1.2}
+h1{font-size:2.1rem;margin:0 0 4px}
+.sub{color:var(--muted);font-size:1.02rem;margin:0 0 28px}
+h2{font-size:1.4rem;margin:44px 0 6px;padding-top:18px;border-top:1px solid var(--line)}
+.track-note{color:var(--muted);font-size:.92rem;margin:0 0 18px}
+h3{font-size:1.04rem;margin:0 0 8px}
+a{color:var(--accent)}
+.chip{display:inline-block;font-family:var(--body);font-size:.68rem;font-weight:600;letter-spacing:.04em;
+  text-transform:uppercase;padding:2px 8px;border-radius:20px;vertical-align:middle}
+.c-done{background:var(--done-bg);color:var(--done)}
+.c-ready{background:var(--ready-bg);color:var(--ready)}
+.c-decide{background:var(--decide-bg);color:var(--decide)}
+.c-hold{background:var(--hold-bg);color:var(--hold)}
+.safe{background:var(--accent-soft);color:var(--accent)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:.84rem;color:var(--muted);
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 10px}
+.legend span{white-space:nowrap}
+.item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0}
+.item .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.item .id{font-family:var(--body);font-weight:600;font-size:.8rem;color:var(--muted);
+  background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 7px}
+.item p{margin:7px 0}
+.lab{font-weight:600;color:var(--accent);font-size:.82rem;letter-spacing:.02em;text-transform:uppercase}
+.src{color:var(--muted);font-size:.84rem;font-style:italic}
+.decision{border-left:4px solid var(--decide);background:var(--decide-bg)}
+.decision .lab{color:var(--decide)}
+.callout{background:var(--accent-soft);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:18px 0}
+ul{margin:7px 0;padding-left:20px}
+li{margin:3px 0}
+.q{font-weight:600}
+.seq{counter-reset:step;list-style:none;padding-left:0}
+.seq li{counter-increment:step;padding-left:40px;position:relative;margin:10px 0}
+.seq li::before{content:counter(step);position:absolute;left:0;top:-2px;width:26px;height:26px;border-radius:50%;
+  background:var(--accent);color:var(--surface);font-weight:600;font-size:.85rem;display:grid;place-items:center}
+.foot{color:var(--muted);font-size:.86rem;margin-top:40px;border-top:1px solid var(--line);padding-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Final Corrections — Review &amp; Plan</h1>
+<p class="sub">Everything from <strong>Corrections III</strong>, <strong>Corrections IV</strong> and the <strong>Pricing backup</strong>, organised and de-duplicated. <strong>Status: agreed and finalised</strong> — every decision is made; ready to build, Track A first. No code touched yet.</p>
+
+<div class="legend">
+  <span><span class="chip c-done">Done</span> already built &amp; committed</span>
+  <span><span class="chip c-ready">Agreed</span> decided — ready to build</span>
+  <span><span class="chip safe">Engine-safe</span> presentation / UI only</span>
+</div>
+<div class="callout" style="margin-top:12px">
+<p style="margin:0 0 6px"><strong>Locked decisions (10 Dec 2026)</strong></p>
+<ul style="margin:0">
+<li><strong>LAMP retired</strong> — stripped from UI and pricing; anchor role goes to thematic bundles.</li>
+<li><strong>Pricing anchored to your permanent chart</strong> (not the running dasha): single domain <strong>₹1,199</strong> → 2 · Moon, your birth number. Full ladder in §1.</li>
+<li><strong>No all-10 mega-report</strong> — thematic family bundles only, each generated as individual reports delivered together.</li>
+<li><strong>Tagline:</strong> <em>Built in India — with passion, for purpose.</em> 🇮🇳</li>
+<li><strong>Samples:</strong> I generate them (Madurai &amp; Varanasi natives), after Track A, as blurred-body previews.</li>
+</ul>
+</div>
+<p class="track-note">One reassurance up front: <strong>nothing below touches the engine.</strong> Every item is in the writer prompt, the renderers (<code>paid-products.js</code>), the landing page (<code>app.js</code> / <code>index.html</code>), or pricing config. The locked scoring stays untouched, and all audits stay green.</p>
+
+<!-- ───────────────────────── STATUS ───────────────────────── -->
+<h2>0 · Corrections IV — you asked me to check</h2>
+<p class="track-note">Answer: <strong>yes, it's done.</strong> Corrections IV was the "4-section restructure of the Mother &amp; Home PDF." Every line of it is live and committed, and we then carried it across Marriage and Health too. Checklist:</p>
+<div class="item">
+<ul>
+<li><span class="chip c-done">Done</span> 4 numbered sections + badges (1 Snapshot / 2 Life Arc / 3 Timing / 4 Act &amp; Proof)</li>
+<li><span class="chip c-done">Done</span> Page-1 roadmap boxes bound to <em>real</em> page ranges (two-pass TOC)</li>
+<li><span class="chip c-done">Done</span> "In Brief" box deleted; "What This Means" moved &amp; renamed <strong>Core Strengths &amp; Watch-Points</strong>, intro trimmed</li>
+<li><span class="chip c-done">Done</span> Recurring Lesson pulled into Life Arc; "What You Can Change" placed before Remedies</li>
+<li><span class="chip c-done">Done</span> Appendix orphan fixed + renamed "Technical Chart Proof"; callout boxes never split; heading-orphan guard</li>
+<li><span class="chip c-done">Done</span> All 7 typography glue bugs (period/colon/bold/mantra run-ons)</li>
+</ul>
+<p class="src">The only IV items that recur in III as <em>new asks</em> (bigger "what's next" note, page breakers, Stop/Start/Continue) are picked up below as A3–A5 — they go beyond what IV specified.</p>
+</div>
+
+<!-- ───────────────────────── DECISIONS ───────────────────────── -->
+<h2>1 · Decisions — all resolved</h2>
+<p class="track-note">The two document conflicts and the product question, now settled.</p>
+
+<div class="item">
+<div class="hd"><span class="lab">A — LAMP</span><span class="chip c-ready">Resolved: retire</span></div>
+<p>LAMP is retired. Every "LAMP" and "Life Indicators Report" string comes out of the UI, the pricing model, the charts-card line (C3) and the Q&amp;A (Q10). The price-anchor role passes to the thematic bundles. A replacement flagship, if any, is a later decision.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="lab">B — the price ladder</span><span class="chip c-ready">Resolved &amp; locked</span></div>
+<p>Priced to your <strong>permanent</strong> chart, not the running dasha — because a price is a lasting commitment and your Jupiter Mahadasha ends 21 Mar 2027. Anchored to your birth number, <strong>2 · Moon</strong>.</p>
+<table style="width:100%;border-collapse:collapse;margin:10px 0;font-size:.92rem">
+<tr style="text-align:left;color:var(--muted)"><th style="padding:4px 8px">Tier</th><th style="padding:4px 8px">Price</th><th style="padding:4px 8px">Number</th><th style="padding:4px 8px">The deal</th></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:6px 8px">Single domain</td><td style="padding:6px 8px"><strong>₹1,199</strong></td><td style="padding:6px 8px">2 · Moon (your birth no.)</td><td style="padding:6px 8px">the forever anchor</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:6px 8px">Build-your-own 3</td><td style="padding:6px 8px"><strong>₹2,999</strong></td><td style="padding:6px 8px">2 · Moon</td><td style="padding:6px 8px">₹1,000/ea · 3rd ≈ ₹601</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:6px 8px">Thematic 4-pack</td><td style="padding:6px 8px"><strong>₹3,699</strong></td><td style="padding:6px 8px">9 · Mars</td><td style="padding:6px 8px">₹925/ea · save ₹1,097</td></tr>
+<tr style="border-top:1px solid var(--line)"><td style="padding:6px 8px">Transit Report (add-on)</td><td style="padding:6px 8px"><strong>₹501</strong></td><td style="padding:6px 8px">6 · Venus (shagun)</td><td style="padding:6px 8px">kept; value shaped post-UI</td></tr>
+</table>
+<p class="src">Packs: Settlement &amp; Family · Global &amp; Career · Self &amp; Wellbeing. Optional deeper 3-pack ₹2,795 → 5 · Mercury (your commerce number), parked as an option.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="lab">C — the "all domains" report</span><span class="chip c-ready">Resolved: no mega-report</span></div>
+<p>No all-10-in-one. We sell <strong>thematic family bundles</strong>, each generated as its individual domain reports and delivered together — same trusted per-domain pipeline, no giant-call risk. This sidesteps the whole heavy-document problem and matches your lean.</p>
+</div>
+
+<!-- ───────────────────────── TRACK A: REPORT ───────────────────────── -->
+<h2>2 · Track A — The report itself (PDF / Word / flipbook)</h2>
+<p class="track-note">All presentation-layer. These make the <em>generated</em> report plainer and easier to read. Grouped from III.</p>
+
+<div class="item">
+<div class="hd"><span class="id">A1</span><h3>Plain-language pass over every heading &amp; unusual word</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> "coasting — meaning? Identify similar words that are unusual from everyday usage and replace with everyday words" and "revisit every heading by applying this simplification approach."</p>
+<p><span class="lab">My view</span> This is a writer-prompt + label pass, not a one-word fix. Two parts: (1) a standing instruction in the writer prompt — "write for a reader with zero astrology background; avoid literary or uncommon words (coasting, porous, crucible, latent…); if a technical term is unavoidable, gloss it in plain words the first time." (2) A sweep of the fixed section headings and UI strings for the same.</p>
+<p><span class="lab">Plan</span> I'll produce a short glossary of the offending words I can find across sample reports + a before/after list of every heading, for your approval, <em>then</em> wire the prompt instruction. Non-destructive, reversible.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A2</span><h3>Rename "ACT &amp; PROOF" + the agency sub-labels</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> "Act is fine but Proof is still not direct." And define the two levers plainly: "What you can change (within your control)" / "What you must navigate (outside your control, but still can be managed)."</p>
+<p><span class="lab">Chosen</span> section renames to <strong>"Act &amp; Evidence"</strong> across flip + PDF + Word badges. Sub-labels become "<strong>What you can change</strong> <span class="src">(within your control)</span>" and "<strong>What you must navigate</strong> <span class="src">(outside your control, but still manageable)</span>".</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A3</span><h3>The "always current / what's next" message — make it loud</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> it's currently buried in the gold box; make it explicit, different font size, highlighted, so fast readers can't miss it. Swap the old "Reading the road ahead…" wording for your new copy.</p>
+<p><span class="lab">New copy (yours, lightly tightened)</span> "<em>Looking at what's next — above is the full reading for your current phase, followed by a quick roadmap of what comes next. The detailed reading for an upcoming period opens up once that period begins; just regenerate your report then to see it.</em>"</p>
+<p><span class="lab">Plus the plain promise</span> "<em>The system is always current — it tracks your running planetary (Dasha) periods. Log in and generate a fresh report any time to get the full detail for your next period.</em>"</p>
+<p><span class="lab">Plan</span> Pull it out of the gold box into its own highlighted band, larger type, its own line — in all three surfaces. Reversible flag.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A4</span><h3>Two deliberate page-breaks + reader micro-tips</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> (1) a page-breaker between "How to read" and the Snapshot, carrying a big-font micro-tip that slow, re-reading is the way to get value — "very critical… so no one misses this before they start." (2) A page-breaker between the Closing Note and the Appendix, with a few lines saying the Appendix is optional and meant for readers with some astrology knowledge/curiosity (you saw a report where it ran on — screenshot).</p>
+<p><span class="lab">Micro-tip copy (refined)</span> "<em>Read this slowly. Where something isn't clear at first, read it again — this report rewards a second pass more than a fast one. There's no rush; it's yours to keep.</em>"</p>
+<p><span class="lab">Appendix intro copy</span> "<em>What follows is optional. It's the technical chart proof behind everything above — for readers who know a little astrology, or want to check the reading with an astrologer. If that's not you, you've already read the whole story.</em>"</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A5</span><h3>Close every domain with Stop / Start / Continue</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> mirror the "Top 3 Questions" device at the start — end the Closing Note with Stop / Start / Continue (re-orderable): the three most critical takeaways the reader should act on, across all domains. The report ends there, before the optional Appendix.</p>
+<p><span class="lab">My view</span> strong idea — it gives every report a concrete, memorable exit. I'll have the writer derive three short lines (one Stop, one Start, one Continue) from the report's own action content, phrased as <strong>strong-probability guidance, never commands or certainties</strong>, consistent with how we handle everything else. It becomes the visual bookend to the opening questions.</p>
+<p><span class="lab">Settled</span> order stays <strong>Stop / Start / Continue</strong>, <strong>one crisp line each</strong> — the power is in being a memorable exit, not a list (a short supporting clause only where it genuinely earns it).</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A6</span><h3>First-Half length — keep the one page, protect the look-back</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Settled logic</span> (revised with your 36–40 note, against the 43-year-old sample where First Half sits on one page):</p>
+<ul>
+<li><strong>First Half capped at one page for everyone</strong> — the natural length the sample already hits; no bloated multi-page foundation. This is what controls page count, not cutting.</li>
+<li><strong>The "connect the joints" retrospective stays at every age</strong> — past turning points → validation is the trust engine, and it lands harder the more life a reader has lived. Covers your 36–40 concern and well beyond.</li>
+<li><strong>Only well past the midpoint (~50+)</strong> does the First Half condense into a tight "where you've been, at a glance" recap (still carrying the validation line), so the page shifts to the present and second half.</li>
+<li><strong>Age 36 stays the first-half/second-half marker</strong> (the D1→D9 handover) — but it is never a cut point for the narrative.</li>
+</ul>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A7</span><h3>Planet Transitions — give it a full page, expand the read</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> the transition period's impact is &gt; a year, so dedicate a page to it; retain the table; expand the "demanding / favourable" indications in the description.</p>
+<p><span class="lab">Status</span> We already rebuilt this into its own section ("Planet Transitions — Jupiter, Saturn, Rahu and Ketu") with the 60-day look-ahead, Moon-frame favourability and sign dignity. Remaining from III: (1) force it onto its own page, (2) widen the prose so "demanding/favourable" isn't only a colour chip but a sentence or two per planet — <em>what</em> it asks and <em>how</em> to carry it, especially Jupiter's and Saturn's aspects during the shift. Still presentation-only.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A8</span><h3>Mark the Lagna + replicate the flip D1/D9 tables in PDF/Word</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> when no planet sits in the 1st house, the Lagna is hard to find in the output PDF/Word chart tables — mark the Lagna in D1, D9 and the domain's divisional chart. And first: explore replicating the flipbook's clean D1/D9 tables into the downloads. "Apply your expertise and come back with Yes/No."</p>
+<p><span class="lab">My answer: Yes.</span> The flip tables are built from the same chart data the PDF already has (<code>window.currentData.chart</code>), so I can render the identical table structure in jsPDF/Word. Marking the Lagna is a small, safe addition — a "Lagna / Asc" tag on the ascendant sign's row even when it holds no planet. No engine involvement; it's reading data we already compute.</p>
+<p><span class="lab">Plan</span> I'll build the replicated D1/D9 table for one domain PDF as a proof, send it to you, then roll across all surfaces once you like it. <span class="src">Per your note: D1 on one page and D9 on the next is fine where fitting both on one page is tight.</span></p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">A9</span><h3>One-page action checklist + QR</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Settled</span> auto-collect the report's own action lines (the "What you can change," the 30-day plan, the Stop/Start/Continue) into one screenshot-friendly checklist card near the end. <strong>QR is in this build</strong> — it deep-links back to regenerate the report / dashboard, which doubles as the "come back when your next period opens" reminder (ties to A3). Added to any domain with ≥3 concrete daily check-in items (realistically Self, Career, Marriage, Health, Mother, Wealth).</p>
+</div>
+
+<!-- ───────────────────────── TRACK B: TAMIL ───────────────────────── -->
+<h2>3 · Track B — Tamil &amp; translation</h2>
+<p class="track-note">Report + on-screen translation behaviour. Grouped from III.</p>
+
+<div class="item">
+<div class="hd"><span class="id">B1</span><h3>Planet Transitions section still shows English in Tamil</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> this section "still reads in English in Tamil translation."</p>
+<p><span class="lab">My read</span> the transit block is assembled client-side <em>after</em> the translation pass, so it misses translation. Fix: route its strings through the same i18n path the rest of the report uses (the Saturn panel already has full TA/TE/HI/KA/ML — I can reuse that vocabulary). Verify on a Tamil render.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">B2</span><h3>In Tamil, show Word download only — hide PDF</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> when reading in Tamil, the download button should offer Word only and hide PDF, because translation doesn't carry into the PDF ("my understanding").</p>
+<p><span class="lab">Confirmed — your understanding is right.</span> The PDF is generated from the English jsPDF path (Tamil glyphs won't render there), while the Word export is HTML-based and keeps the translated text. Fix: when the active language ≠ English, hide the PDF button, keep Word. Small, safe, reversible.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">B3</span><h3>Temple bell = three bells; status bar + bell for Tamil too</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Settled</span> the bell's job is to call the user back to the tab. So: up to <strong>three strikes</strong>, but the moment the user focuses the tab, the bell <strong>stops</strong> — no more rings. Progress bar + bell also fire on the Tamil/Word path, not just English.</p>
+<p><span class="lab">Your two ideas, both in</span> (1) the progress bar <strong>shifts toward green</strong> as it approaches 100%; (2) I'll look for honest ways to <strong>cut the download/generation time</strong> (caching, lighter render path) and report what's achievable — no shortcuts that touch the engine.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">B4</span><h3>On-screen Tamil (and other language) translation → owner-only</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> (twice, III) move on-screen translation to owner login visibility only.</p>
+<p><span class="lab">Plan</span> gate the "Read in" on-screen translator behind the owner flag. Customers still get the translation route via the downloaded file (B5). Clean toggle.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">B5</span><h3>Replace the on-screen translation instruction text</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> replace the current "To read this in another language…" line with the Q&amp;A version.</p>
+<p><span class="lab">New copy</span> "<em>To read this in your language: for a formatted copy, upload the PDF to Google Translate (Documents tab) and pick your language. For more natural phrasing, upload the PDF to ChatGPT, Claude or Gemini and ask it to translate or summarise sections into your language.</em>"</p>
+</div>
+
+<!-- ───────────────────────── TRACK C: LANDING ───────────────────────── -->
+<h2>4 · Track C — The landing page / UI</h2>
+<p class="track-note">The storefront rebuild from III's "UI" section (plus the pricing-driven bits). This is the biggest visual change and where I'd most want to work section-by-section with you.</p>
+
+<div class="item">
+<div class="hd"><span class="id">C1</span><h3>Birth-data area: animated horizontal flow; fill the empty card</h3><span class="chip c-ready">Agreed · mockups first</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> replace "Your Vedic Birth Chart" with a horizontal animated flow (enter birth details → … → download domain report). Remove the card beside the birth-details card and "assume the architect's role" to fill the space creatively — maybe move the flow there.</p>
+<p><span class="lab">My take</span> yes — a 4–5 step horizontal "how it works" flow (Enter details → See your free chart → Pick a domain → Read on screen → Download) is a strong trust-builder and fills that dead space well. I'd put the <em>flow</em> in the freed-up card beside birth details (your own instinct), so the top stays focused on the single action: entering details. I'll mock 2 layouts for you to pick.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C2</span><h3>Strip the marketing lines; surface the real value line</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Remove</span> the gift-vouchers-by-SMS line, "Sharing is caring… referrer reward," the calling-name field, and "(required for sending invoice)" under email.</p>
+<p><span class="lab">Keep / refine</span> under mobile: just "<em>No marketing, ever.</em>" And promote "<strong>Free · No signup · Read your chart in 6 languages</strong>" to a prominent spot (it's a genuine differentiator, currently underplayed).</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C3</span><h3>Charts cards: keep D1/D9, drop the ₹299 Transit card, sharpen Sade Sati</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> keep the D1 &amp; D9 description cards; place a centred line between them — "<em>A full reading of how this durability and depth shift — deepening or softening from D1 to D9 — is covered in the paid Life Indicators report</em>" (I'll re-point "Life Indicators" wording to match the new product naming). Remove the "🔓 Your full Transit Report — ₹299" card entirely. For Sade Sati: keep the full-arc line but <strong>remove the Kantaka and Ashtama lines</strong>. Keep "How to read this."</p>
+<p class="src">Confirmed these all live in the Saturn panel / charts section of app.js — straightforward edits.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C4</span><h3>Remove the Life Indicators Report section and all LAMP mentions</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Settled (Decision A)</span> remove the "Life Indicators Report" section, the LAMP cards, and every "LAMP" / "Life Indicators Report" string — including inside the Q&amp;A (Q10) and the C3 centred line (which gets re-pointed to the bundles).</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C5</span><h3>Planets → owner-only; References → keep as-is</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> move the Planets section to owner-login visibility; keep References unchanged.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C6</span><h3>Personal Consultation → unhide and make it live</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> unhide it, make it live for user input — email is configured and tested; you'll review the fields once visible.</p>
+<p><span class="lab">Plan</span> I'll surface it, confirm the form posts to the configured email, and show you the field set for sign-off before it goes fully live.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C7</span><h3>Contact-us tweaks</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> rename "Need report for other MD periods" → "<strong>Issues</strong>"; remove the "Which MD period(s) do you want?" field entirely.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">C8</span><h3>Domain Reports block: description refresh, sample preview, Q&amp;A placement</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Settled</span> refine the Domain Reports description (simplify + lead with value). Layout: domain list (main) · Q&amp;A card (right rail) · a <strong>"See a sample report" button on every domain card</strong>.</p>
+<p><span class="lab">Samples — I build them</strong></span> one unique per domain, generated <em>after</em> Track A so they reflect the final look. Format: <strong>real pages with sharp headings, structure and charts, body paragraphs blurred</strong>, watermarked <em>Sample</em> (~3–4 key pages: Snapshot, a Life Arc page, Timing, Act &amp; Evidence). Two fictional natives — one <strong>Madurai (South)</strong>, one <strong>Varanasi (North)</strong>.</p>
+</div>
+
+<!-- ───────────────────────── TRACK D: PRICING ───────────────────────── -->
+<h2>5 · Track D — Pricing &amp; packaging</h2>
+<p class="track-note">From the Pricing backup. Gated by Decisions A &amp; B. All front-end/config — no engine, and I'd treat payment-gateway wiring as a separate, carefully-reviewed step you drive.</p>
+
+<div class="item">
+<div class="hd"><span class="id">D1</span><h3>Clean up the 10 domain titles + chart badges</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Fixes from the doc</span> "Virality" → <strong>Health &amp; Vitality</strong>; consistent titles (Career Blueprint, Marriage &amp; Relationships, Wealth Assets &amp; Financial Flow, Father Fortune &amp; Grace, Foreign Settlement…), each with its divisional-chart badge (D1+D9+D10, etc.). And the doc's own note to separate <strong>Wealth (#8, self-earned, D2/D4)</strong> from <strong>Fortune (#9, luck/inheritance/mentors, D9)</strong> on the cards so buyers see why both exist.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">D2</span><h3>The price ladder + preset bundles</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p>Build the tiers from the locked ladder (§1·B): single <strong>₹1,199</strong> · any-3 <strong>₹2,999</strong> · thematic 4-pack <strong>₹3,699</strong>. Preset packs: <strong>Settlement &amp; Family</strong> (Marriage + Children + Mother + Wealth), <strong>Global &amp; Career</strong> (Career + Wealth + Foreign + Fortune), <strong>Self &amp; Wellbeing</strong> (Self + Health + Siblings + Fortune). Quick-select pills above the 10-domain checklist.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">D3</span><h3>Dynamic cart &amp; upsell rules</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">From the doc</span> the 2→3 nudge ("add one more, any 3 for ₹2,999"), the 4-domain pack price, the "you're ₹X away from the next pack" banner, and a sticky cart bar (live count, strikethrough total, active discount, one CTA). Pure front-end cart logic against the pricing config. <em>LAMP cross-sell rules are gone with LAMP.</em></p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">D4</span><h3>pricingConfig.json as the single source of truth</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p>The doc already contains a clean JSON (domains, charts, descriptions, bundles, rules). I'll adopt that shape — corrected to your confirmed numbers and LAMP decision — so prices live in one config, not scattered through markup. Makes every later price change a one-line edit.</p>
+</div>
+
+<div class="item">
+<div class="hd"><span class="id">D5</span><h3>Indian-market value-adds</h3><span class="chip c-ready">Parked for later</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">Settled</span> the bigger value-adds (Family multi-chart pass, Ashtakoota compatibility add-on, consultation-fee-credit badge, WhatsApp delivery) are <strong>parked</strong> — I'll raise them when we move to production and have breathing room. The low-effort, high-trust ones that are already part of this build stay: sample-report preview (C8), UPI icons on the pay button, a birth-time-accuracy reassurance line.</p>
+</div>
+
+<!-- ───────────────────────── TRACK E: Q&A ───────────────────────── -->
+<h2>6 · Track E — The domain-page Q&amp;A</h2>
+<div class="item">
+<div class="hd"><span class="id">E1</span><h3>10-question FAQ, value-differentiation framing</h3><span class="chip c-ready">Agreed</span><span class="chip safe">Engine-safe</span></div>
+<p><span class="lab">You said</span> post it on the domain page; same principle as the opening "Top 3 Questions"; the objective is <em>not to convince</em> but to highlight the value gap vs typical products (150-page bundles, pay-per-question, fear-selling). Placement chosen with the architecture in mind (= the right-rail card in C8).</p>
+<p><span class="lab">Settled</span> your 10 drafted Q&amp;As go in, with: <strong>Q10 rewritten</strong> (Domain vs LAMP → single domain vs a thematic bundle), a light plain-language pass (A1), and <strong>one new question added</strong> — "why 10 focused reports instead of one master report?" — answered on focus, depth, paying only for what's pressing now, and each report's dedicated divisional chart. Formatted as the right-rail card.</p>
+</div>
+
+<!-- ───────────────────────── SEQUENCE ───────────────────────── -->
+<h2>7 · Order of work</h2>
+<p class="track-note">Agreed sequence — each step verified and reversible before the next, audits green throughout, and each piece brought back for your eyes before moving on.</p>
+<ol class="seq">
+<li><strong>Report language &amp; structure (A1–A5)</strong> — plain-language pass, Act &amp; Evidence rename, the loud "what's next" note, page-breaks + micro-tips, Stop/Start/Continue. <em>Starting here.</em></li>
+<li><strong>Report depth (A6, A7, A8, A9)</strong> — First-Half logic, Transitions full page + expanded read, replicated D1/D9 tables with Lagna marked, checklist + QR.</li>
+<li><strong>Tamil fixes (B1–B5)</strong> — self-contained.</li>
+<li><strong>Samples (C8)</strong> — generated now that the report look is final (Madurai &amp; Varanasi, blurred previews).</li>
+<li><strong>Landing rebuild (C1–C8)</strong> — section by section, mockups first for the visual ones (C1, C8).</li>
+<li><strong>Pricing (D1–D4)</strong> — config + tiers + cart logic + upsells, off the locked ladder.</li>
+<li><strong>Q&amp;A (E1)</strong> and the in-scope value-adds.</li>
+</ol>
+
+<div class="callout">
+<p style="margin:0 0 6px"><strong>Production-readiness note (for before go-live, not now)</strong></p>
+<p style="margin:0">When we near launch I'll raise three safeguards for a paid-customer surge: cache each generated report (no re-generation on re-reads), a rate-limit-aware generation queue, and payment-gated generation. The edge (Cloudflare) scales on its own; only the LLM generation step needs these guards. I'll flag it clearly before we ship — not bury it.</p>
+</div>
+
+<p class="foot">Prepared from Corrections III, Corrections IV and the Pricing backup; finalised 10 Dec 2026. Nothing in this plan alters the engine or its scoring; every change is switch-gated, verified and reversible, and every reading stays "strong probability," never certainty. Build begins at Track A.</p>
+
+</div>
+</body>
+</html>

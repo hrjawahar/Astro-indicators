@@ -588,6 +588,7 @@ function getForm() {
     tob:       document.getElementById("inputTOB").value,
     gender:    document.getElementById("inputGender")?.value || "",
     maritalStatus: document.getElementById("inputMaritalStatus")?.value || "",
+    whatsapp:  (document.getElementById("inputWhatsApp")?.value || "").trim(),
     callName:  (document.getElementById("inputCallName")?.value || "").trim(),
     place:     _selectedPlace?.displayName || (placeDisplay ? placeDisplay.value.trim() : ""),
     lat:       _selectedPlace?.lat     || null,
@@ -2097,6 +2098,9 @@ function restoreInputs() {
   set("inputName", s.name);
   set("inputDOB",  s.dob);
   set("inputTOB",  s.tob);
+  set("inputGender", s.gender);
+  set("inputMaritalStatus", s.maritalStatus);
+  set("inputWhatsApp", s.whatsapp);
 
   if (isValidPlaceRecord(s)) {
     const plDisp   = document.getElementById("inputPlaceDisplay");
@@ -2118,7 +2122,7 @@ function getHistory() {
 function saveToHistory() {
   if (!currentData) return;
   const f = currentData.form, c = currentData.chart;
-  const entry = { id:Date.now().toString(), name:f.name||"Unnamed", savedAt:new Date().toISOString(), dob:f.dob, tob:f.tob, place:f.place, country:_selectedPlace?.country||"", utcOffset:f.utcOffset, lat:f.lat, lng:f.lng, d1Lagna:c.d1?.lagnaSign||"", d9Lagna:c.d9?.lagnaSign||"" };
+  const entry = { id:Date.now().toString(), name:f.name||"Unnamed", savedAt:new Date().toISOString(), dob:f.dob, tob:f.tob, place:f.place, country:_selectedPlace?.country||"", utcOffset:f.utcOffset, lat:f.lat, lng:f.lng, gender:f.gender||"", maritalStatus:f.maritalStatus||"", whatsapp:f.whatsapp||"", d1Lagna:c.d1?.lagnaSign||"", d9Lagna:c.d9?.lagnaSign||"" };
   const hist = getHistory();
   hist.unshift(entry);
   localStorage.setItem(HISTORY_KEY, JSON.stringify(hist.slice(0,25)));
@@ -2153,6 +2157,9 @@ function loadHistory(id) {
   set(document.getElementById("inputName"), h.name);
   set(document.getElementById("inputDOB"),  h.dob);
   set(document.getElementById("inputTOB"),  h.tob);
+  set(document.getElementById("inputGender"), h.gender);
+  set(document.getElementById("inputMaritalStatus"), h.maritalStatus);
+  set(document.getElementById("inputWhatsApp"), h.whatsapp);
   if (isValidPlaceRecord(h)) {
     const plDisp=document.getElementById("inputPlaceDisplay"), plSearch=document.getElementById("inputPlaceSearch"), clearBtn=document.getElementById("placeClearBtn");
     if (plDisp) plDisp.value=h.place;
