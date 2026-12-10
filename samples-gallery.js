@@ -14,6 +14,7 @@
   var SAMPLE_DOMAINS = [
     { key: "self",     label: "Self & Character", pages: 18 },
     { key: "career",   label: "Career",           pages: 12 },
+    { key: "siblings", label: "Siblings & Courage", pages: 16 },
     { key: "wealth",   label: "Wealth",           pages: 17 },
     { key: "marriage", label: "Marriage",         pages: 14 },
     { key: "children", label: "Children",         pages: 16 },
