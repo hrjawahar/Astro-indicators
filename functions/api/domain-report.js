@@ -1162,6 +1162,21 @@ function buildUserPrompt(domainKey, facts, audience) {
 
   // "Your Top Questions Answered" — the honest, graded Q&A for this domain (both editions).
   const qaSignals = buildDomainQA(domainKey, facts);
+  // Fixed TRANSPARENCY card — the same pay-once / repay-when-the-Mahadasha-changes
+  // model shown on the landing FAQ, appended so every domain report explains the
+  // re-payment in context (matches the transit report's transparency question).
+  if (qaSignals.length && domainKey !== "exempted") {
+    qaSignals.push({
+      q: "Will I need to pay again for this area later?",
+      verdict: "(DERIVE: a short, bold, reassuring phrase meaning you only pay again when your main life-phase — your Mahadasha — changes)",
+      tipFacts: [
+        "This reading is written for your CURRENT Mahadasha (main dasha period) and stays free to re-open for its whole span",
+        "When that Mahadasha turns over, the astrology genuinely changes, so the fresh reading for the new phase is a NEW one-time payment",
+        "The new-phase reading refreshes about 60 days before the change, so you can read what is coming before it arrives",
+      ],
+      basis: "Access is tied to your running Mahadasha; a new main period means a fresh reading, refreshed ~60 days ahead.",
+    });
+  }
   const qaBlock = qaSignals.length ? [
     "══════════ YOUR TOP QUESTIONS ANSWERED — emit as the SECOND section, immediately AFTER the 'At a Glance' board and BEFORE 'Your " + (facts.title || domainKey) + " in Brief' ══════════",
     "These are the " + qaSignals.length + " real-life questions readers of this domain most want answered up front. Emit a section headed exactly 'Your Top Questions Answered' with ONE short intro line, then render EACH item below, in order, as a compact card using ONLY this three-part structure:",

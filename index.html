@@ -542,6 +542,26 @@
 
         </div>
 
+        <!-- Value Q&A — justifies the model to the customer (ported from the approved concept) -->
+        <style>
+          .value-qa{max-width:720px;margin:0 auto}
+          .value-qa details{border-top:1px solid rgba(201,168,76,.22);padding:11px 2px}
+          .value-qa details:last-child{border-bottom:1px solid rgba(201,168,76,.22)}
+          .value-qa summary{cursor:pointer;font-weight:600;list-style:none;color:var(--text,#eadfca);font-size:14.5px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+          .value-qa summary::-webkit-details-marker{display:none}
+          .value-qa summary::after{content:"+";color:var(--ai-gold,#c9a84c);font-weight:700;font-size:18px;line-height:1}
+          .value-qa details[open] summary::after{content:"\2013"}
+          .value-qa p{margin:9px 0 2px;color:var(--text-dim,#b9b2a0);font-size:13.5px;line-height:1.65}
+        </style>
+        <div class="card value-qa">
+          <h3 class="card-title" data-i18n="faq_head">Why this, not a 150-page bundle?</h3>
+          <details open><summary data-i18n="faq_q1">Why 10 focused reports instead of one master report?</summary><p data-i18n="faq_a1">Most apps hand you up to a 150-page bundle where your real question is buried. We go the other way: one deep, ~14-page read on the one area you care about now — using the chart built for it (D10 for career, D7 for children). You pay only for what's pressing, and you can add another any time.</p></details>
+          <details><summary data-i18n="faq_q2">How is this different from free Kundli PDFs?</summary><p data-i18n-html="faq_a2">Free PDFs dump raw planetary tables you can't decode. We do the opposite — plain English built around your life: what you can change, what to watch, and a 30-day plan. And our promise: <b>we never push doshas, never sell gemstones or pujas, and never upsell. Zero selling, ever.</b></p></details>
+          <details><summary data-i18n="faq_q3">I don't know any astrology. Will I understand it?</summary><p data-i18n="faq_a3">Yes — every insight is in everyday words first. The small gold "why this reading" boxes hold the chart detail, there only if you're curious.</p></details>
+          <details><summary data-i18n="faq_q4">Any subscriptions or hidden fees?</summary><p data-i18n="faq_a4">No. One-time payment, read on screen, download the PDF to keep. That's it.</p></details>
+          <details><summary data-i18n="faq_q5">Why do I pay again when my period changes?</summary><p data-i18n="faq_a5">Each reading is tied to the live period it's written for — your running Mahadasha for a life-domain report, and each planet's current transit for a transit report. It stays open to re-read free for that whole period. When the period turns over, the astrology genuinely changes, so a fresh reading for the new period is a new one-time payment — and it refreshes about 60 days ahead, so you can read what's coming. You only pay again when you want the latest.</p></details>
+        </div>
+
         <div class="card">
           <h3 class="card-title" data-i18n="saved_charts">Saved Charts</h3>
           <div id="historyBox" class="history-empty" data-i18n="saved_empty">No saved charts yet. Generate a chart and press Save.</div>
