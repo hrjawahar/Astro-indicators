@@ -13,6 +13,7 @@ export const DISCOUNT_ELIGIBLE_ITEMS = new Set([
   "domain_children", "domain_health", "domain_marriage",
   "domain_all",
   "transit_report",
+  "transit_saturn", "transit_jupiter", "transit_rahuketu",
 ]);
 
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O/1/I

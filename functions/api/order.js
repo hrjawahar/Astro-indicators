@@ -58,7 +58,12 @@ const PRICES = {
   domain_foreign:  1199,
   domain_all:      3999,
   // Saturn & Planetary Transit Report (Gochara) — generated fresh after payment.
-  transit_report:  299,
+  transit_report:  299,              // legacy single all-planet transit report
+  // Transit reports, period-scoped (repaid each time that planet transits) —
+  // ₹499 each; the all-3 bundle is ₹999. KEEP IN SYNC with config.js prices.
+  transit_saturn:   499,
+  transit_jupiter:  499,
+  transit_rahuketu: 499,
 };
 
 // ── BUNDLE / CART PRICING (volume tiers) ──────────────────────────────────────
@@ -75,6 +80,12 @@ function bundleTierPrice(n) {
   const packs = Math.floor(n / 4), rem = n % 4;
   return packs * 3699 + (BUNDLE_TIER[rem] || 0);
 }
+
+// Transit bundle: each transit report is ₹499; all three together are ₹999
+// (so the third is effectively ₹1). Only three transit reports exist, so n maxes
+// at 3. KEEP IN SYNC with config.js / pricingConfig.json display.
+const TRANSIT_ITEMS = new Set(["transit_saturn", "transit_jupiter", "transit_rahuketu"]);
+function transitBundlePrice(n) { return n >= 3 ? 999 : n * 499; }
 
 // ⚠️ KEEP IN SYNC — friendlyCode()/normalizeCode() exist in FOUR places (no
 //    build step, duplicated by design): site/referral-ui.js,
@@ -143,13 +154,16 @@ export async function onRequestPost(context) {
   // unlocks each domain from the ORDER, not the browser.
   const items = Array.isArray(body.items) ? [...new Set(body.items.map(String))] : null;
   if (items && items.length) {
-    for (const it of items) {
-      if (!/^domain_[a-z]+$/.test(it) || PRICES[it] == null) {
-        return json({ error: "Unknown domain in bundle: " + it }, 400);
-      }
+    // A bundle is either all DOMAIN reports or all TRANSIT reports — never mixed,
+    // because the two price on different tiers. Classify, then price server-side.
+    const allTransit = items.every(it => TRANSIT_ITEMS.has(it));
+    const allDomain  = items.every(it => /^domain_[a-z]+$/.test(it) && PRICES[it] != null);
+    if (!allTransit && !allDomain) {
+      return json({ error: "A bundle must be all domain reports or all transit reports, not a mix." }, 400);
     }
     const n = items.length;
-    const amount = bundleTierPrice(n);
+    const unit = allTransit ? 499 : 1199;
+    const amount = allTransit ? transitBundlePrice(n) : bundleTierPrice(n);
     if (preview) return json({ preview: true, items, count: n, amount });
 
     const keyId = env.RAZORPAY_KEY_ID, secret = env.RAZORPAY_KEY_SECRET;
@@ -164,7 +178,7 @@ export async function onRequestPost(context) {
         amount: Math.round(amount * 100),
         currency: "INR",
         receipt: "rcpt_bundle" + n + "_" + Date.now(),
-        notes: { items: items.join(","), count: String(n), base: String(n * 1199), charged: String(amount) },
+        notes: { items: items.join(","), count: String(n), base: String(n * unit), charged: String(amount) },
       }),
     });
     if (!orderRes.ok) {

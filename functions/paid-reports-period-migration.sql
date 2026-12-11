@@ -1,0 +1,26 @@
+-- ─────────────────────────────────────────────────────────────────────────────
+--  paid_reports: add the `period` column — run ONCE in the D1 console
+--  (Cloudflare → Workers & Pages → D1 → astro_paid → Console).
+--
+--  WHY: a paid report is now tied to the LIVE astrological period it was written
+--  for — the running Mahadasha for a domain report, each slow planet's current
+--  transit passage for a transit report. `period` records which period a paid
+--  row is bound to:
+--     • NULL      → an UNCLAIMED credit (a payment not yet bound to a period).
+--                   The first report generation binds it to the then-current
+--                   period (see functions/api/_paidgate.js).
+--     • '<key>'   → entitlement for exactly that period. When the period rolls
+--                   over, the reading materially changes, so a fresh purchase is
+--                   required; a new payment resets this back to NULL (verify.js).
+--
+--  SAFE TO DEPLOY BEFORE RUNNING THIS: the code catches "no such column: period"
+--  and falls back to the previous one-time behaviour, so the live site keeps
+--  working between the deploy and this migration. Run it to switch the
+--  period-scoped model on.
+--
+--  NOTE: SQLite's ALTER TABLE ADD COLUMN has no "IF NOT EXISTS". Running this a
+--  second time returns "duplicate column name: period" — that error simply means
+--  the migration has already been applied; it is safe to ignore.
+-- ─────────────────────────────────────────────────────────────────────────────
+
+ALTER TABLE paid_reports ADD COLUMN period TEXT;

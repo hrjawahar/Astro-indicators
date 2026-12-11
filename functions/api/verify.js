@@ -114,10 +114,15 @@ export async function onRequestPost(context) {
     for (const it of paidItems) {
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
+          // period = NULL arms an UNCLAIMED credit: the first generation binds it
+          // to the then-current period (Mahadasha for domains, transit passage for
+          // transit reports). A brand-new payment therefore re-arms a fresh period
+          // even if an older one was already claimed on this (chart,item) row — the
+          // ON CONFLICT path resets period to NULL so the buyer gets the new reading.
           await env.DB.prepare(
-            "INSERT INTO paid_reports (chart_id, item, payment_id, created_at, updated_at) " +
-            "VALUES (?, ?, ?, ?, ?) " +
-            "ON CONFLICT(chart_id, item) DO UPDATE SET payment_id = excluded.payment_id, updated_at = excluded.updated_at"
+            "INSERT INTO paid_reports (chart_id, item, payment_id, period, created_at, updated_at) " +
+            "VALUES (?, ?, ?, NULL, ?, ?) " +
+            "ON CONFLICT(chart_id, item) DO UPDATE SET payment_id = excluded.payment_id, period = NULL, updated_at = excluded.updated_at"
           ).bind(String(chartId), String(it), razorpay_payment_id, now, now).run();
           _dbReportWritten = true;
           break; // this item succeeded — next item

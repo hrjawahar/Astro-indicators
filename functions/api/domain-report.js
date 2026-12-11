@@ -15,7 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { verifyReportFaithfulness, violationCorrectionNote } from "./report-verify.js";
-import { mayGenerate } from "./_paidgate.js";
+import { mayGenerate, mdPeriodKey } from "./_paidgate.js";
 import { safeEqual } from "../utils/discount-lib.js";
 
 const MODEL = "claude-sonnet-4-6";
@@ -91,7 +91,12 @@ export async function onRequestPost(context) {
     const chartId = String(body.chartId || "");
     const item = "domain_" + domainKey;
     const paymentId = body.paymentId ? String(body.paymentId) : "";
-    const ok = await mayGenerate(env, { chartId, item, paymentId });
+    // Period-scoped: this domain is unlocked for the running Mahadasha only. When
+    // the MD rolls over the reading materially changes, so a fresh purchase is
+    // required. The key is derived from the very facts we are about to write from,
+    // so it cannot be faked (an older MD would only yield an older report).
+    const periodKey = mdPeriodKey(facts);
+    const ok = await mayGenerate(env, { chartId, item, paymentId, periodKey });
     if (!ok) {
       await new Promise(r => setTimeout(r, 600));
       return json({ error: "This report requires payment." }, 402);

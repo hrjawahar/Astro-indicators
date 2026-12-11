@@ -105,9 +105,11 @@ export async function onRequestPost({ request, env }) {
 async function writePaid(env, chartId, item, paymentId, now) {
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
+      // period = NULL → unclaimed credit, bound to the current period on first
+      // generation (same model as a real payment; see _paidgate.js).
       await env.DB.prepare(
-        "INSERT INTO paid_reports (chart_id, item, payment_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?) " +
-        "ON CONFLICT(chart_id, item) DO UPDATE SET updated_at = excluded.updated_at"
+        "INSERT INTO paid_reports (chart_id, item, payment_id, period, created_at, updated_at) VALUES (?, ?, ?, NULL, ?, ?) " +
+        "ON CONFLICT(chart_id, item) DO UPDATE SET period = NULL, updated_at = excluded.updated_at"
       ).bind(chartId, item, paymentId, now, now).run();
       return true;
     } catch (e) {

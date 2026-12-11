@@ -104,8 +104,8 @@ export async function onRequestPost(context) {
         if (paymentId && await paymentCoversItem(env, paymentId, item)) {
           const now = Date.now();
           await env.DB.prepare(
-            "INSERT INTO paid_reports (chart_id, item, payment_id, created_at, updated_at) " +
-            "VALUES (?, ?, ?, ?, ?) " +
+            "INSERT INTO paid_reports (chart_id, item, payment_id, period, created_at, updated_at) " +
+            "VALUES (?, ?, ?, NULL, ?, ?) " +
             "ON CONFLICT(chart_id, item) DO UPDATE SET payment_id = excluded.payment_id, updated_at = excluded.updated_at"
           ).bind(chartId, item, paymentId, now, now).run();
           row = await env.DB
@@ -153,8 +153,8 @@ export async function onRequestPost(context) {
         }
         const now = Date.now();
         await env.DB.prepare(
-          "INSERT INTO paid_reports (chart_id, item, payment_id, created_at, updated_at) " +
-          "VALUES (?, ?, ?, ?, ?) " +
+          "INSERT INTO paid_reports (chart_id, item, payment_id, period, created_at, updated_at) " +
+          "VALUES (?, ?, ?, NULL, ?, ?) " +
           "ON CONFLICT(chart_id, item) DO UPDATE SET payment_id = excluded.payment_id, updated_at = excluded.updated_at"
         ).bind(chartId, item, paymentId, now, now).run();
         // fall through to write the report text below
