@@ -29,6 +29,13 @@ const APP_CONFIG = {
     domain_fortune:  1199,
     domain_foreign:  1199,
     domain_all:      3999,   // legacy all-domains bundle — superseded by thematic 4-packs (restructure pending)
+    // Transit reports — ₹499 each, period-scoped (repaid when that planet transits).
+    // all-3 bundle ₹999. KEEP IN SYNC with functions/api/order.js.
+    transit_saturn:   499,
+    transit_jupiter:  499,
+    transit_rahuketu: 499,
+    transit_bundle:   999,
+    transit_report:   299,   // legacy single all-planet transit report
   },
 
   // ── GST ────────────────────────────────────────────────────────────────────

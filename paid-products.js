@@ -899,17 +899,34 @@
           ${Object.keys(PACKS).map(p => `<button type="button" class="ai-pack-btn" data-pack="${p}">${PACKS[p].badge ? `<span class="ai-pack-badge">${esc(PACKS[p].badge)}</span>` : ""}<b>${esc(PACKS[p].label)}</b><span class="ai-pack-sub">4 reports · ₹3,699</span></button>`).join("")}
         </div>
       </div>`;
-    // Saturn & Planetary Transit Report — highlighted so buyers arriving from the
-    // Saturn card's "Unlock my full report" know exactly which one to choose.
-    const transitPrice = P("transit_report", 299);
-    const transitCard = `
-      <div class="icc-pick" id="transitDomainCard" data-domain="transit" style="border:1.5px solid #2e7dff;background:rgba(46,125,255,.07)">
-        <div class="icc-num" style="color:#2e7dff">♄</div>
-        <div style="flex:1">
-          <div class="icc-q">Saturn &amp; Planetary Transit Report <span style="background:#2e7dff;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:middle;letter-spacing:.03em">TRANSIT</span></div>
-          <span class="icc-hint">Your live road ahead — Saturn (Sade Sati), Jupiter, Mars, Rahu &amp; Ketu — with dates, your chart's strength for each window, and what you'll feel and notice.</span>
-        </div>
-        <button class="pp-pay" data-domain-buy="transit" style="flex:0 0 auto">₹${transitPrice}</button>
+    // Transit Reports — three focused, period-scoped products (Saturn, Jupiter,
+    // Rahu–Ketu). Each is tied to that planet's current sign-transit and refreshes
+    // ~60 days before it moves; ₹499 each, all three for ₹999.
+    const trUnit = P("transit_saturn", 499);
+    const trBundle = P("transit_bundle", 999);
+    const TRANSITS = [
+      { planet: "saturn",   item: "transit_saturn",   glyph: "♄", label: "Saturn Transit",
+        blurb: "Where Saturn stands for you now — Sade Sati, Kantaka or Ashtama if one is live — with the dates and what this stretch asks of you." },
+      { planet: "jupiter",  item: "transit_jupiter",  glyph: "♃", label: "Jupiter Transit",
+        blurb: "Jupiter's year ahead — the houses it blesses with its aspect, and the growth and openings to make the most of." },
+      { planet: "rahuketu", item: "transit_rahuketu", glyph: "☊", label: "Rahu–Ketu Transit",
+        blurb: "The nodal axis — where life pulls you (Rahu) and where to let go (Ketu), read from both your Moon and your ascendant." },
+    ];
+    const transitBlock = `
+      <div class="ai-transit-sec" style="margin-top:20px;border-top:1px solid rgba(201,168,76,.28);padding-top:16px">
+        <div class="icc-q" style="font-size:16px">Transit Reports <span style="background:#2e7dff;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:middle;letter-spacing:.03em">LIVE</span></div>
+        <span class="icc-hint">Your live road ahead, one slow planet at a time. Each reading covers that planet's current transit and refreshes about 60 days before it moves — so you always read the latest. <b>₹${trUnit} each · all three for ₹${trBundle}</b>.</span>
+        ${TRANSITS.map(t => { const _u = unlockedHere(t.item); return `
+        <div class="icc-pick" data-transit="${t.planet}" style="margin-top:10px;border:1px solid rgba(46,125,255,.28);background:rgba(46,125,255,.045)">
+          <input type="checkbox" class="ai-tcart-cb" data-tcart="${t.item}" aria-label="Add ${esc(t.label)} to the transit bundle"${_u ? " disabled" : ""}>
+          <div class="icc-num" style="color:#2e7dff">${t.glyph}</div>
+          <div style="flex:1">
+            <div class="icc-q">${esc(t.label)}</div>
+            <span class="icc-hint">${esc(t.blurb)}</span>
+          </div>
+          <button class="pp-pay${_u ? " pp-open" : ""}" data-transit-buy="${t.planet}" style="flex:0 0 auto">${_u ? "Open" : "₹" + trUnit}</button>
+        </div>`; }).join("")}
+        <div class="ai-bundle-bar" id="aiTransitBar"><div class="ai-bundle-info" id="aiTransitInfo">Tick all three to bundle for ₹${trBundle}.</div><button type="button" class="pp-pay" id="aiTransitBuy" disabled>Bundle</button></div>
       </div>`;
     const _dc = window._ai_disc || "";
     const discWidget = `
@@ -934,7 +951,7 @@
         <button class="pp-pay${_unl ? " pp-open" : ""}" data-domain-buy="${k}" style="flex:0 0 auto">${_unl ? "Open" : "\u20B9" + P(DOMAIN_ITEM(k),1199)}</button>
       </div>`; }).join("")
       + `<div class="ai-bundle-bar" id="aiBundleBar"><div class="ai-bundle-info" id="aiBundleInfo">Tick 3+ reports above to bundle &amp; save.</div><button type="button" class="pp-pay" id="aiBundleBuy" disabled>Bundle</button></div>`
-      + transitCard;
+      + transitBlock;
     // OWNER-ONLY: the Exempted preventive-care & vigilance module. Rendered ONLY when the owner key is
     // present in THIS browser; never part of DOMAIN_KEYS, so a public visitor never sees or buys it.
     let _ownerHere=false; try{ _ownerHere = !!(localStorage.getItem("ai_owner_key")||"").trim(); }catch(e){}
@@ -1004,15 +1021,50 @@
 
     wrap.querySelectorAll("[data-domain-buy]").forEach(btn => {
       const k = btn.getAttribute("data-domain-buy");
-      if (k === "transit") {
-        btn.onclick = () => payThenRun("transit_report", transitPrice, "Saturn & Planetary Transit Report", () => openTransitReport());
-      } else if (k === "all") {
+      if (k === "all") {
         btn.onclick = () => payThenRun("domain_all", bundlePrice, "All Seven Domains — Complete Blueprint", () => openAllDomainsReport());
       } else {
         btn.onclick = () => payThenRun(DOMAIN_ITEM(k), P(DOMAIN_ITEM(k),750),
           DOMAIN_LABELS[k] + " Blueprint", () => openDomainReport(k));
       }
     });
+
+    // ── Transit products: single buys + the all-3 bundle ──
+    const TR_LABEL = { saturn: "Saturn Transit", jupiter: "Jupiter Transit", rahuketu: "Rahu–Ketu Transit" };
+    wrap.querySelectorAll("[data-transit-buy]").forEach(btn => {
+      const planet = btn.getAttribute("data-transit-buy");
+      const item = "transit_" + planet;
+      btn.onclick = () => payThenRun(item, P(item, 499), TR_LABEL[planet] || "Transit Report", () => openTransitReport(planet));
+    });
+    const _tcart = new Set();
+    const tbar = wrap.querySelector("#aiTransitBar");
+    const tinfo = wrap.querySelector("#aiTransitInfo");
+    const tbuy = wrap.querySelector("#aiTransitBuy");
+    function updateTransitBar() {
+      const n = _tcart.size;
+      const price = n >= 3 ? P("transit_bundle", 999) : n * P("transit_saturn", 499);
+      if (n < 2) {
+        if (tbar) tbar.classList.remove("active");
+        if (tinfo) tinfo.innerHTML = n === 0
+          ? `Tick all three to bundle for ₹${P("transit_bundle", 999)}.`
+          : `1 selected — add 2 more for the ₹${P("transit_bundle", 999)} bundle.`;
+        if (tbuy) { tbuy.disabled = true; tbuy.textContent = "Bundle"; }
+      } else {
+        if (tbar) tbar.classList.add("active");
+        const save = n * P("transit_saturn", 499) - price;
+        if (tinfo) tinfo.innerHTML = `<b>${n} transit reports</b> · ₹${price}` + (save > 0 ? ` <span class="ai-save">save ₹${save}</span>` : "");
+        if (tbuy) { tbuy.disabled = false; tbuy.textContent = `Buy ${n} for ₹${price}`; }
+      }
+    }
+    wrap.querySelectorAll(".ai-tcart-cb").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const it = cb.getAttribute("data-tcart");
+        if (cb.checked) _tcart.add(it); else _tcart.delete(it);
+        updateTransitBar();
+      });
+    });
+    if (tbuy) tbuy.onclick = () => { const items = [..._tcart]; if (items.length >= 2) payThenRunTransitBundle(items); };
+    updateTransitBar();
   }
 
   // ── Transit Report (inline, like the domain reports) ───────────────────────
@@ -1286,15 +1338,29 @@
     throw lastErr;
   }
 
-  async function openTransitReport() {
+  // planet: "saturn" | "jupiter" | "rahuketu" for a focused report; omitted → the
+  // legacy all-planet report. The server generates the focused report for the item
+  // and gates it per the planet's current transit passage.
+  async function openTransitReport(planet) {
     const host = $("domainReport"); if (!host) return;
-    host.innerHTML = `<div class="pp-empty">Preparing your Transit Report — reading Saturn, Jupiter, Mars, Rahu &amp; Ketu against your chart…<br><span style="opacity:.7">this usually takes 1–2 minutes · please keep this page open</span></div>`;
+    const NM = { saturn: "Saturn", jupiter: "Jupiter", rahuketu: "Rahu & Ketu" };
+    const nm = NM[planet] || "Saturn, Jupiter, Mars, Rahu & Ketu";
+    const TR_LABEL = { saturn: "Saturn Transit", jupiter: "Jupiter Transit", rahuketu: "Rahu–Ketu Transit" };
+    host.innerHTML = `<div class="pp-empty">Preparing your ${esc(nm)} Transit Report against your chart…<br><span style="opacity:.7">this usually takes 1–2 minutes · please keep this page open</span></div>`;
     try { host.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (_) {}
     let facts = null;
     try { facts = window.AI_transitFacts && window.AI_transitFacts(); } catch (e) {}
     if (!facts) { host.innerHTML = `<div class="pp-empty">Please generate your chart first (Birth Data tab), then try again.</div>`; return; }
+    const payload = planet ? { facts, item: "transit_" + planet, transit: planet } : { facts };
     try {
-      const data = await fetchStreamedReport("/api/transit-report", { facts });
+      const data = await fetchStreamedReport("/api/transit-report", payload);
+      // Period rolled over (or this passage isn't paid yet): the server returns 402
+      // "requires payment". Send the buyer to pay for the CURRENT passage, then retry.
+      if (planet && data && data.error && /requires payment|requires? a? ?payment|^payment/i.test(String(data.error))) {
+        payThenRun("transit_" + planet, P("transit_" + planet, 499), TR_LABEL[planet] || "Transit Report",
+          () => openTransitReport(planet), /*forcePay*/ true);
+        return;
+      }
       if (!data.success || !Array.isArray(data.sections) || !data.sections.length) throw new Error(data.error || "No report was returned.");
       renderTransitFlipbook(host, data.sections, facts);
     } catch (e) {
@@ -1597,6 +1663,14 @@
                       && window.currentData.analysis.domainFacts[domainKey]) || null;
         if (!facts) throw new Error(_noCache ? "Owner-only module unavailable — regenerate the chart with the owner key set in this browser." : "Chart facts unavailable — please regenerate your chart.");
         const data = await fetchStreamedReport("/api/domain-report", { domainKey, facts });
+        // Mahadasha rolled over (or not yet paid for this MD): the server returns 402.
+        // Send the buyer to pay for the current Mahadasha, then retry the open.
+        if (data && !data.success && data.error && /requires payment|^payment/i.test(String(data.error)) && domainKey !== "exempted" && !_previewAsCustomer) {
+          prep.stop();
+          payThenRun(item, P(item, 1199), (DOMAIN_LABELS[domainKey] || "Domain") + " Blueprint",
+            () => openDomainReport(domainKey), /*forcePay*/ true);
+          return;
+        }
         if (!data.success) throw new Error(data.error || "Report writer unavailable.");
         freshlyGenerated = true;
         sections = data.sections || [];
@@ -4336,6 +4410,34 @@
         unlockAll(res.paymentId);
         renderDomainPicker();
         alert("✓ " + n + " reports unlocked — open any of them below.");
+      })
+      .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
+  }
+
+  // Transit bundle checkout: buy a SET of transit reports in one payment. Price is
+  // recomputed server-side in order.js (all-3 = ₹999); this amount is display-only.
+  async function payThenRunTransitBundle(items) {
+    if (!window.currentData || !window.currentData.chart) { alert("Generate your chart first (Birth Data tab)."); return; }
+    const cid = window.AI_chartId();
+    if (!cid) { alert("Your chart is still finalizing (location not resolved yet). Please wait a moment and try again."); return; }
+    const n = items.length;
+    const amount = n >= 3 ? price("transit_bundle", 999) : n * price("transit_saturn", 499);
+    const label = n + " Transit Reports — bundle";
+    const unlockAll = (pid) => {
+      window.AI_unlocked = window.AI_unlocked || {};
+      window.AI_lastPayment = window.AI_lastPayment || {};
+      items.forEach(it => { window.AI_unlocked[it] = cid; if (pid) window.AI_lastPayment[it] = pid; });
+    };
+    let owner = false; try { owner = !!(localStorage.getItem("ai_owner_key") || "").trim(); } catch (e) {}
+    if (owner) { unlockAll(null); renderDomainPicker(); alert("Owner: " + n + " transit reports unlocked."); return; }
+    const email = requireEmail(null, amount, label, null);
+    if (!email) return;
+    window.startPayment({ items, amount, label, email, chartId: cid })
+      .then(res => {
+        if (!res || !res.paymentId) { alert("Payment not completed."); return; }
+        unlockAll(res.paymentId);
+        renderDomainPicker();
+        alert("✓ " + n + " transit reports unlocked — open any of them below.");
       })
       .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
   }
