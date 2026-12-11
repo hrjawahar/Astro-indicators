@@ -2301,9 +2301,13 @@ async function fetchCitySuggestions(query) {
   dropdown.innerHTML=`<div class="place-item place-loading">Searching...</div>`;
   dropdown.style.display="block";
   try {
-    const url=`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=8&addressdetails=1&accept-language=en`;
-    const res=await fetch(url,{headers:{"User-Agent":"JyotishPrecisionApp/3.2 (astrology chart calculator)"}});
-    if (!res.ok) throw new Error(`Nominatim ${res.status}`);
+    // Same-origin proxy (functions/api/geocode.js). The page can't call Nominatim
+    // directly — the CSP restricts connect-src to self + Razorpay, and a browser
+    // fetch can't set the User-Agent Nominatim requires. The proxy returns
+    // Nominatim's JSON array verbatim, so the mapping below is unchanged.
+    const url=`/api/geocode?q=${encodeURIComponent(query)}`;
+    const res=await fetch(url);
+    if (!res.ok) throw new Error(`Geocode ${res.status}`);
     const data=await res.json();
     if (!data||!data.length) { dropdown.innerHTML=`<div class="place-item place-no-result">No cities found. Try a different spelling.</div>`; return; }
     const places=data.map(r=>({ lat:parseFloat(r.lat), lng:parseFloat(r.lon), displayName:r.display_name, shortName:[r.address?.city||r.address?.town||r.address?.village||r.name,r.address?.state,r.address?.country].filter(Boolean).join(", "), country:(r.address?.country_code||"").toUpperCase() }));
