@@ -551,14 +551,34 @@ function switchTab(tabId) {
   tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === tabId));
   screens.forEach(s => s.classList.toggle("active", s.id === tabId));
 }
+// Guide first-time users: a chart-dependent tab is "locked" until birth details
+// are entered. On hover it shows a tooltip; clicking it takes them to the form.
+function nudgeToBirthDetails() {
+  switchTab("inputTab");
+  const n = document.getElementById("inputName");
+  if (n) { try { n.focus({ preventScroll: true }); } catch (e) { n.focus(); } n.scrollIntoView({ behavior: "smooth", block: "center" }); }
+}
+function updateTabLocks() {
+  const hasChart = !!(currentData && currentData.chart);
+  const hasAnalysis = !!(currentData && currentData.analysis);
+  document.querySelectorAll('.nav-tab[data-requires]:not(.ai-owner-only)').forEach(t => {
+    const req = t.dataset.requires;
+    const locked = (req === "chart" && !hasChart) || (req === "analysis" && !hasAnalysis);
+    t.classList.toggle("tab-locked", locked);
+    if (locked) t.title = "Please fill your birth details first";
+    else t.removeAttribute("title");
+  });
+}
+window.updateTabLocks = updateTabLocks;
  tabs.forEach(tab => {
   tab.addEventListener("click", () => {
     const requires = tab.dataset.requires;
-    if (requires === "chart" && !currentData?.chart) return;
-    if (requires === "analysis" && !currentData?.analysis) return;
+    if ((requires === "chart" && !currentData?.chart) ||
+        (requires === "analysis" && !currentData?.analysis)) { nudgeToBirthDetails(); return; }
     switchTab(tab.dataset.tab);
   });
 });
+updateTabLocks();
 // ── LANGUAGE SELECTOR ─────────────────────────────────────────────────────────
 function initLangSelector() {
   const btns = document.querySelectorAll(".lang-btn");
@@ -721,6 +741,7 @@ async function generate() {
     tabs.forEach(t => {
       if (t.dataset.requires === "chart" || t.dataset.requires === "analysis") t.disabled = false;
     });
+    updateTabLocks();
     if (dlBtn) dlBtn.disabled = false;
     setStatus("Chart and analysis complete.", "done");
     switchTab("chartTab");
