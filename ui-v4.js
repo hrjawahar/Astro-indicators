@@ -1596,6 +1596,63 @@ const CONSULT_CONFIG = {
       });
     }
 
+    // ── PERSONAL CONSULTATION (request → emailed to owner via /api/consult) ──
+    const consultSendBtn = document.getElementById("consultSendBtn");
+    if (consultSendBtn) {
+      // Prefill birth details from the generated chart when the tab is opened.
+      const prefillConsult = function () {
+        const f = window.currentData && window.currentData.form;
+        if (!f) return;
+        const set = function (id, v) { const el = document.getElementById(id); if (el && !el.value && v) el.value = v; };
+        set("consultName", f.name);
+        set("consultDOB", f.dob);
+        set("consultTOB", f.tob);
+        set("consultPlace", f.place);
+        set("consultEmail", f.email);
+        set("consultPhone", f.whatsapp);
+      };
+      const consultNav = document.querySelector('.nav-tab[data-tab="consultTab"]');
+      if (consultNav) consultNav.addEventListener("click", prefillConsult);
+
+      consultSendBtn.addEventListener("click", function () {
+        const status = document.getElementById("consultStatus");
+        const val = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); };
+        const name = val("consultName"), email = val("consultEmail"), phone = val("consultPhone");
+        if (!name || !email || !phone) {
+          if (status) { status.textContent = "Please enter your name, email and mobile number."; status.style.color = "var(--danger)"; }
+          return;
+        }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          if (status) { status.textContent = "Please enter a valid email — we reply there with the fee."; status.style.color = "var(--danger)"; }
+          return;
+        }
+        if (status) { status.textContent = "Sending..."; status.style.color = "var(--text-dim)"; }
+        consultSendBtn.disabled = true;
+        fetch("/api/consult", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name, email: email, phone: phone,
+            dob: val("consultDOB"), tob: val("consultTOB"), place: val("consultPlace"),
+            prefDate: val("consultDate"), prefTime: val("consultTime"),
+            report: val("consultReport"), query: val("consultQuery"),
+          }),
+        }).then(function (r) { return r.json(); }).then(function (res) {
+          consultSendBtn.disabled = false;
+          if (res && res.ok) {
+            const confirmed = document.getElementById("consultConfirmed");
+            if (confirmed) confirmed.classList.remove("hidden");
+            if (status) status.textContent = "";
+            ["consultQuery"].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ""; });
+          } else {
+            if (status) { status.textContent = (res && res.error) || "Could not send. Please try again."; status.style.color = "var(--danger)"; }
+          }
+        }).catch(function () {
+          consultSendBtn.disabled = false;
+          if (status) { status.textContent = "Could not send. Please try again."; status.style.color = "var(--danger)"; }
+        });
+      });
+    }
+
     // ── 7. REFERENCES READER (in-app pages, in-place translation) ────────────
     const refLibrary  = document.getElementById("refLibrary");
     const refReader   = document.getElementById("refReader");
