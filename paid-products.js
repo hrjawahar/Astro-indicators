@@ -905,6 +905,10 @@
         <div class="ai-packs">
           ${Object.keys(PACKS).map(p => `<button type="button" class="ai-pack-btn" data-pack="${p}">${PACKS[p].badge ? `<span class="ai-pack-badge">${esc(PACKS[p].badge)}</span>` : ""}<b>${esc(PACKS[p].label)}</b><span class="ai-pack-sub">${esc(T("pack_sub","4 reports · ₹3,699"))}</span></button>`).join("")}
         </div>
+        <div class="ai-bundle-top" id="aiBundleTop" style="display:none">
+          <span class="ai-bundle-top-info" id="aiBundleTopInfo"></span>
+          <button type="button" class="ai-bundle-clear" id="aiBundleClear">${esc(T("bar_clear","Clear"))}</button>
+        </div>
       </div>`;
     // Transit Reports — three focused, period-scoped products (Saturn, Jupiter,
     // Rahu–Ketu). Each is tied to that planet's current sign-transit and refreshes
@@ -995,6 +999,9 @@
     const bar     = wrap.querySelector("#aiBundleBar");
     const barInfo = wrap.querySelector("#aiBundleInfo");
     const barBuy  = wrap.querySelector("#aiBundleBuy");
+    const bTop     = wrap.querySelector("#aiBundleTop");     // live total at the top (visible while ticking)
+    const bTopInfo = wrap.querySelector("#aiBundleTopInfo");
+    const bClear   = wrap.querySelector("#aiBundleClear");   // one-click reset of the whole selection
     function updateBundleBar() {
       const n = _cart.size, pr = bundlePriceClient(n), save = n * 1199 - pr;
       if (n < 2) {
@@ -1008,6 +1015,11 @@
         if (barInfo) barInfo.innerHTML = `<b>${n} ${esc(T("bar_reports","reports"))}</b> · ₹${pr}` + (save > 0 ? ` <span class="ai-save">${esc(Tr("bar_save","save ₹{s}",{s:save}))}</span>` : "");
         if (barBuy) { barBuy.disabled = false; barBuy.textContent = Tr("bar_buy","Buy {n} for ₹{p}",{n:n,p:pr}); }
       }
+      // Top live total + Clear — so the price is visible the moment you tick, without scrolling.
+      if (bTop) bTop.style.display = n >= 1 ? "flex" : "none";
+      if (bTopInfo) bTopInfo.innerHTML = n >= 1
+        ? `<b>${esc(Tr("bar_selected","{n} selected",{n:n}))}</b> · ₹${pr}` + (save > 0 ? ` <span class="ai-save">${esc(Tr("bar_save","save ₹{s}",{s:save}))}</span>` : "")
+        : "";
     }
     function setCart(keys) {
       _cart.clear(); keys.forEach(k => _cart.add(k));
@@ -1025,6 +1037,11 @@
     wrap.querySelectorAll(".ai-pack-btn").forEach(btn => {
       btn.addEventListener("click", () => { const p = PACKS[btn.getAttribute("data-pack")]; if (p) setCart(p.keys); });
     });
+    if (bClear) bClear.onclick = () => {
+      _cart.clear();
+      wrap.querySelectorAll(".ai-cart-cb").forEach(cb => { cb.checked = false; });
+      updateBundleBar();
+    };
     if (barBuy) barBuy.onclick = () => { const keys = [..._cart]; if (keys.length >= 2) payThenRunBundle(keys); };
     updateBundleBar();
 
