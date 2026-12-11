@@ -19,7 +19,20 @@
 
 const MODEL = "claude-sonnet-4-6";
 
-import { mayGenerate, safeEqual } from "./_paidgate.js";
+import { mayGenerate, safeEqual, transitKeyForItem } from "./_paidgate.js";
+
+// Map the request to one of the three focused transit products, or the legacy
+// comprehensive report. body.item (preferred) or body.transit may name it.
+const TRANSIT_ITEMS = { transit_saturn: "saturn", transit_jupiter: "jupiter", transit_rahuketu: "rahuketu" };
+export function pickTransit(body) {
+  const it = String(body.item || "");
+  if (TRANSIT_ITEMS[it]) return { item: it, planet: TRANSIT_ITEMS[it] };
+  const p = String(body.transit || "").toLowerCase();
+  if (p === "saturn") return { item: "transit_saturn", planet: "saturn" };
+  if (p === "jupiter") return { item: "transit_jupiter", planet: "jupiter" };
+  if (p === "rahuketu" || p === "rahu" || p === "ketu" || p === "nodes") return { item: "transit_rahuketu", planet: "rahuketu" };
+  return { item: "transit_report", planet: "all" };   // legacy all-planet report
+}
 
 export async function onRequestPost(context) {
   const { request, env } = context;
@@ -32,15 +45,24 @@ export async function onRequestPost(context) {
   const facts = body.facts;
   if (!facts || !facts.current) return json({ error: "Missing transit facts." }, 400);
 
+  // Which transit report: one of the three focused products, or the legacy report.
+  const { item: transitItem, planet } = pickTransit(body);
+
   // PAYMENT GATE: the paid Transit Report requires payment server-side (owner key
   // bypasses). Prevents a direct API call from generating it free / burning cost.
+  // Focused transit products are PERIOD-SCOPED — unlocked for the current sign-
+  // transit passage only, repaid when that planet transits again (the key flips
+  // to the incoming passage 60 days early). The legacy report keeps one-time
+  // behaviour (no period key).
   const _ownerKey = env.OWNER_REPORT_KEY;
   const _isOwner = _ownerKey && _ownerKey.length >= 16 && safeEqual(request.headers.get("X-Owner-Key"), _ownerKey);
   if (!_isOwner) {
+    const periodKey = planet === "all" ? null : transitKeyForItem(facts, transitItem);
     const ok = await mayGenerate(env, {
       chartId: String(body.chartId || ""),
-      item: "transit_report",
+      item: transitItem,
       paymentId: body.paymentId ? String(body.paymentId) : "",
+      periodKey,
     });
     if (!ok) { await new Promise(r => setTimeout(r, 600)); return json({ error: "This report requires payment." }, 402); }
   }
@@ -64,7 +86,7 @@ export async function onRequestPost(context) {
       })();
       let payload;
       try {
-        const sections = await writeTransitReport(env, facts, beat);
+        const sections = await writeTransitReport(env, facts, beat, planet);
         payload = { success: true, sections };
       } catch (e) {
         payload = { error: e.message || "AI writer failure." };
@@ -80,9 +102,10 @@ export async function onRequestPost(context) {
   });
 }
 
-async function writeTransitReport(env, facts, onProgress) {
-  const sys = buildSystemPrompt();
-  const user = buildUserPrompt(facts);
+async function writeTransitReport(env, facts, onProgress, planet) {
+  const focused = planet && planet !== "all";
+  const sys = focused ? buildFocusedSystemPrompt(planet) : buildSystemPrompt();
+  const user = focused ? buildFocusedUserPrompt(facts, planet) : buildUserPrompt(facts);
 
   // STREAM the completion. A full transit report takes ~2 minutes, which blows
   // past Cloudflare's hard 100s edge limit (524) on a single blocking request.
@@ -261,6 +284,127 @@ function buildSystemPrompt() {
 
 function buildUserPrompt(facts) {
   return "Here is the FACTS packet for this person's Saturn transit. Write the report now, as STRICT JSON only.\n\nFACTS:\n" + JSON.stringify(facts, null, 2);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  FOCUSED, CUSTOMER-CENTRIC transit report (one slow planet per report).
+//  Same output shape {sections:[{heading,body}]} so the client renderer is
+//  unchanged. Leaner than the legacy report (~half the surface), organised around
+//  the one question a buyer opens it for: "what is this transit doing to my life
+//  for this stretch, and what do I do about it?" Borrows the domain report's best
+//  bones (Brief, at-a-glance, practical close, Q&A); everything else is native.
+//  The ENGINE still owns every placement, date and bindu — the writer only writes.
+// ─────────────────────────────────────────────────────────────────────────────
+
+function _planetLabel(planet) {
+  return planet === "jupiter" ? "Jupiter"
+       : planet === "rahuketu" ? "Rahu–Ketu (the nodal axis)"
+       : "Saturn";
+}
+
+export function buildFocusedSystemPrompt(planet) {
+  const L = _planetLabel(planet);
+  const isNodes = planet === "rahuketu";
+  const isJup = planet === "jupiter";
+  const isSat = planet === "saturn";
+
+  // Planet-specific "how it works" + where to focus.
+  let how;
+  if (isSat) {
+    how = [
+      "HOW SATURN TRANSIT WORKS (reflect it, don't restate mechanically):",
+      " - Read from the MOON sign: the house-from-Moon sets the theme, the engine sets the dates.",
+      " - STRENGTH is the person's own Ashtakavarga bindus for Saturn in the transited sign (0-8): 5-8 well supported (lessons come more smoothly), 4 moderate, 0-3 asks more patience and care. Weave it in as lived experience, never a bare number.",
+      " - SADE SATI / KANTAKA / ASHTAMA — IMPORTANT VALUE-ADD: if the facts show the person is CURRENTLY IN or about to enter one of these (facts.saturnOrder / facts.sadeSati / facts.kantaka / facts.ashtama with a 'near' horizon that overlaps now), it is the HEART of this report. Name the phase, its exact window and ages, say which of the three Sade Sati phases (Rising / Peak / Setting) is live, and what it asks. Frame Sade Sati as MATURATION and lasting consolidation — never misfortune or punishment. If none is active or near, say so in one reassuring line and do not force it.",
+      " - Saturn also ASPECTS the 3rd/7th/10th houses from where it sits (facts.current.aspects) — weigh occupancy AND aspect together."
+    ];
+  } else if (isJup) {
+    how = [
+      "HOW JUPITER TRANSIT WORKS (reflect it, don't restate mechanically):",
+      " - Jupiter is the great benefic, and classically its ASPECT is MORE powerful than the sign it occupies. LEAD with where Jupiter's 5th / 7th / 9th aspects fall — facts.transits.jupiter.aspects lists those houses-from-Moon — because those houses receive grace, growth and protection for the whole ~12-month passage. THEN, more briefly, the house it sits in.",
+      " - STRENGTH is Jupiter's Ashtakavarga bindus in the transited sign (0-8); weave in as lived experience.",
+      " - Jupiter does not harm: NEVER add a health watch-out for Jupiter, and keep the tone one of opportunity and steady growth."
+    ];
+  } else {
+    how = [
+      "HOW THE RAHU–KETU (NODAL) TRANSIT WORKS (reflect it, don't restate mechanically):",
+      " - The nodes are ALWAYS in opposite signs and move together (~18 months per sign). Read the whole passage as ONE AXIS: Rahu amplifies and unsettles — a hunger, pull or fixation in its house; Ketu (the opposite house) brings detachment, review and a letting-go or inward quality. Frame it as a pull-and-release between those two areas of life, never as misfortune.",
+      " - READ THE AXIS TWO WAYS AND NAME BOTH (value-add the buyer expects): (1) counted from the MOON — facts.transits.rahu.houseFromMoon and facts.transits.ketu.houseFromMoon — for the emotional and inner-mind theme; and (2) counted from the LAGNA / ascendant — facts.transits.rahu.houseFromLagna and facts.transits.ketu.houseFromLagna — for the outer-life and circumstances theme. State each plainly; the two framings together give the full picture, and they often point to different life areas.",
+      " - The nodes carry NO Ashtakavarga strength — do NOT cite bindus for them.",
+      " - Each node also ASPECTS houses (facts.transits.rahu.aspects / facts.transits.ketu.aspects) — note where the pull is also felt."
+    ];
+  }
+
+  // Where the 'sensitive stretches' section draws its timing from, per planet.
+  const sensitive = isSat
+    ? "draw it from the Sade Sati phase windows and/or Kantaka/Ashtama dates in the facts (name each phase, its window and ages, and mark which is live now). If none is active or near, give the key dates inside the current Saturn passage instead."
+    : isJup
+    ? "name the months within this passage when Jupiter's 5th/7th/9th aspects or its sign matter most to the blessed houses. Use only dates present in the facts; do not invent eclipse or exact aspect-peak dates."
+    : "describe when the nodal axis is most active across its ~18-month span (around the sign-change and the middle of the passage). Do NOT invent eclipse dates or any date not in the facts.";
+
+  const healthClause = isJup
+    ? ""   // never a health line for Jupiter
+    : " HEALTH NOTE (malefic transits only — Saturn, Rahu, Ketu): add ONE gentle '- ' preventive self-care line naming the body area for the sign ONLY when the transit is demanding (strength bindu <= 3 where it applies) OR its house-from-Moon or house-from-Lagna is the 6th, 8th or 12th. Ordinary self-care wording ('a good window to look after your knees — keep up rest and warm-ups'), never a diagnosis, prediction of illness, or anything alarming. If not flagged, write no health line. Body areas by sign: Aries head; Taurus face/throat/neck; Gemini shoulders/arms/lungs; Cancer chest/stomach/digestion; Leo heart/upper back/spine; Virgo gut/digestion; Libra lower back/kidneys; Scorpio pelvic/eliminatory; Sagittarius hips/thighs/liver; Capricorn knees/joints/bones; Aquarius calves/ankles/circulation; Pisces feet.";
+
+  return [
+    "You are the writer for a Vedic astrology app's paid " + L.toUpperCase() + " TRANSIT (Gochara) report. You turn a precise FACTS packet into warm, clear, practical prose. You write ONLY prose from the facts; the engine has already done all the astrology.",
+    "",
+    "ABSOLUTE GROUNDING RULE: use ONLY the astrological facts in the FACTS packet — the signs, the houses-from-Moon and from-Lagna, the dates, the Ashtakavarga strength (bindus out of 8, where it applies), the aspects, and the current Mahadasha/Antardasha. NEVER invent a placement, a sign, a date, a bindu number, an aspect, a dasha, or an eclipse date. If a fact is not in the packet, do not assert it.",
+    "",
+    how.join("\n"),
+    "",
+    "TRANSIT WORKS UNDER THE DASHA: name the current Mahadasha (and Antardasha) from the facts and say this transit fine-tunes the timing of what that running life-phase already brings — it never overrides the Dasha. Mention the Mahadasha connection briefly IN THE BRIEF as well, because that link is what makes the reading personal rather than a generic horoscope.",
+    "",
+    "TONE AND SAFETY (critical): frame every demanding theme constructively — what it asks for, what it builds, how to work with it. NEVER predict death, serious disease, divorce, financial ruin, accidents or specific disasters. No medical claims or diagnoses. No fear. Use the language of STRONG PROBABILITY and tendency ('you may find…', 'this stretch tends to…'), never certainty. The reader should finish feeling prepared and steadier, not frightened.",
+    "",
+    "DEPTH & SUBSTANCE — the plain parts must have real substance, not generic reassurance. Name the CONCRETE situations this placement tends to bring up (an opportunity, a demand, a change, recognition, a decision) — never vague fillers like 'front and centre' or 'activates this area'. Translate STRENGTH into a lived difference; tie it to the running Dasha by name; give real, usable guidance. If a sentence would be true for anyone, cut it or make it specific.",
+    "",
+    "TRANSLATION-SAFE WORDING: many readers machine-translate this into an Indian language, which renders figurative single words literally and wrongly. Choose common, concrete words with one obvious everyday meaning. AVOID 'upheaval', 'turbulence', 'churn', 'flux', 'arc', 'lens', 'thread', 'tide(s)', 'crucible', 'crossroads', 'undercurrent' — say 'big changes', 'a hard patch', 'ups and downs', 'path', 'the way you see things', 'a turning point'. CRITICAL: never write the bare word 'period' (it translates to a word for menstruation) — use 'phase', 'stretch', 'chapter', 'span' or 'window'. This governs the plain prose only; technical terms in '» ' why-lines stay precise.",
+    "",
+    "WRITE EXACTLY THESE SECTIONS, IN THIS ORDER (skip one only if its facts are truly absent):",
+    " 1. heading 'The Brief' — 2-3 sentences, no markers: which " + L + " transit this is, its sign and house(s), the window dates, the one-line headline of what this stretch is about for the reader, AND a short clause naming the running Mahadasha and how this transit colours it.",
+    " 2. heading 'At a glance' — a compact set of '- ' lines (not a wall of data): the planet; its sign and house-from-Moon" + (isNodes ? " AND house-from-Lagna for BOTH Rahu and Ketu" : "") + "; this window (exact dates); and the overall tone for the reader (supportive / mixed / testing). Include a '- ' line stating the validity: 'This reading covers <window>.' If the VALIDITY note below says the next move is within ~60 days, add a '- ' line naming the incoming sign and date and that the next reading opens about 60 days ahead.",
+    " 3. heading 'What this transit means for you now' — 1-2 plain paragraphs: the core reading for this passage. " + (isJup ? "LEAD with the aspected 5th/7th/9th houses and the grace they receive, THEN the house occupied." : isNodes ? "Give the Rahu hunger/pull and the Ketu release, read on BOTH the Moon axis and the Lagna axis — name the life area each points to." : "The current Saturn window, and if a Sade Sati / Kantaka / Ashtama phase is live, lead with it."),
+    " 4. heading 'Where you'll feel it most' — 1 plain paragraph on the lived experience (which 2-3 life areas get busy, shifts in mood and pace), THEN exactly three '- ' watch-out lines (the most important things to prepare for)." + healthClause,
+    " 5. heading 'The sensitive stretches' — the timing WITHIN this passage: " + sensitive + " Use '- ' lines or short dated notes, with a '» ' why-line where you cite the chart basis.",
+    " 6. heading 'Alongside your current life-phase (Dasha)' — one short section: name the current Mahadasha + Antardasha and how this transit colours their timing; transit works UNDER the Dasha and fine-tunes it, never overrides it.",
+    " 7. heading 'What helps' — FIRST a '- ' bulleted list of the most useful things to do or watch in this stretch; THEN 1 short plain how-to paragraph; END with one '★ ' theme line (1-3 guiding words). Grounded and encouraging, never fear.",
+    " 8. heading 'Your top questions' — a short Q&A: 2-3 '### ' question sub-headings with plain-language answers. One of them MUST be the transparency question, worded roughly 'Why will I need to pay again for the next transit?' — answer plainly: this reading is tied to " + L + "'s current passage through your chart; when " + (isNodes ? "the nodes change signs" : L + " moves to the next sign") + " the influence genuinely changes, so a fresh reading is a new purchase, and it refreshes about 60 days before that move so you can read it ahead of time.",
+    "",
+    "MARKERS (each at the START of its own line): '### ' = a sub-heading; '- ' = a bullet; '» ' = a chart-basis note (the app groups these under 'Why this reading'); '★ ' = the theme line. One marker line per line.",
+    "",
+    "OUTPUT FORMAT: return STRICT JSON only, nothing else: {\"sections\":[{\"heading\":\"...\",\"body\":\"...\"}]}. The body is plain prose with the markers above, one marker line per line, line breaks between paragraphs. Use the reader's second person ('you', 'your'). Do not include any text outside the JSON."
+  ].join("\n");
+}
+
+// Pick the focused planet's current passage from the facts (for the validity note).
+function _focusWindow(facts, planet) {
+  if (planet === "saturn") { const c = facts.current || {}; return { label: "Saturn", sign: c.sign, since: c.since, until: c.until, nextSign: c.nextSign }; }
+  const tr = facts.transits || {};
+  if (planet === "jupiter") { const j = tr.jupiter || {}; return { label: "Jupiter", sign: j.sign, since: j.since, until: j.until, nextSign: j.nextSign }; }
+  const r = tr.rahu || {}; return { label: "Rahu–Ketu", sign: r.sign, since: r.since, until: r.until, nextSign: r.nextSign };
+}
+// Parse "Mon YYYY" / full date / ISO → ms, or null (local copy; mirrors _paidgate).
+function _parseWhenLocal(s) {
+  if (!s) return null;
+  const t = Date.parse(s); if (!isNaN(t)) return t;
+  const m = String(s).match(/([A-Za-z]{3,})\s+(\d{4})/);
+  if (m) { const t2 = Date.parse(m[1] + " 1, " + m[2]); if (!isNaN(t2)) return t2; }
+  return null;
+}
+
+export function buildFocusedUserPrompt(facts, planet) {
+  const w = _focusWindow(facts, planet);
+  const v = ["This reading covers " + w.label + (w.sign ? " in " + w.sign : "") + ", " + (w.since || "—") + " – " + (w.until || "—") + "."];
+  const untilMs = _parseWhenLocal(w.until);
+  if (untilMs != null && w.nextSign) {
+    const days = Math.round((untilMs - Date.now()) / 86400000);
+    if (days <= 60) v.push("Its next move is into " + w.nextSign + " around " + w.until + "; say plainly that the next reading opens about 60 days before that date.");
+  }
+  return "Here is the FACTS packet for this person's " + w.label + " transit. Focus the report ONLY on " + w.label +
+    " — ignore the other transiting planets except where they directly interact with it. Write the report now, as STRICT JSON only.\n\n" +
+    "VALIDITY (use these exact dates; do not invent any):\n- " + v.join("\n- ") +
+    "\n\nFACTS:\n" + JSON.stringify(facts, null, 2);
 }
 
 function json(obj, status = 200) {
