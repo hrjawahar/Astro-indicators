@@ -121,12 +121,23 @@ export async function onRequestPost(context) {
     if (action === "fetch") {
       const lang = (body.lang === "TA") ? "TA" : "EN";
       const col  = lang === "TA" ? "report_ta" : "report_en";
-      const row = await env.DB
-        .prepare("SELECT " + col + " AS doc FROM paid_reports WHERE chart_id = ? AND item = ?")
-        .bind(chartId, item).first();
+      // Also return the entitlement `period` so the client can tell whether a cached
+      // report was written for the CURRENT Mahadasha/transit passage or a past one.
+      // Falls back to a period-less select if the column isn't migrated yet.
+      let row;
+      try {
+        row = await env.DB
+          .prepare("SELECT " + col + " AS doc, period FROM paid_reports WHERE chart_id = ? AND item = ?")
+          .bind(chartId, item).first();
+      } catch (e) {
+        row = await env.DB
+          .prepare("SELECT " + col + " AS doc FROM paid_reports WHERE chart_id = ? AND item = ?")
+          .bind(chartId, item).first();
+      }
       if (!row) return json({ paid: false });
-      if (!row.doc) return json({ paid: true, lang: lang, sections: null }); // paid but not stored yet
-      return json({ paid: true, lang: lang, sections: JSON.parse(row.doc) });
+      const period = (row.period == null) ? null : row.period;
+      if (!row.doc) return json({ paid: true, lang: lang, sections: null, period }); // paid but not stored yet
+      return json({ paid: true, lang: lang, sections: JSON.parse(row.doc), period });
     }
 
     if (action === "store") {

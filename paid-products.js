@@ -1613,7 +1613,8 @@
             `Building your complete blueprint…<br><span style="color:#c9a84c;font-weight:700">Now reading: ${esc(DOMAIN_LABELS[k])}</span><br><span style="opacity:.7">(${DOMAIN_KEYS.indexOf(k)+1} of ${DOMAIN_KEYS.length}) · about 5–7 minutes total · please don't refresh</span>`);
           let secs = null;
           const one = await srv({ action:"fetch", chartId: cid, item: DOMAIN_ITEM(k), lang:"en" });
-          if (one && one.sections) secs = one.sections;
+          // Use the cached section only if it was written for the current Mahadasha.
+          if (one && one.sections && (!one.period || one.period === currentMdKey(k))) secs = one.sections;
           if (!secs) {
             const facts = (window.currentData && window.currentData.analysis
                           && window.currentData.analysis.domainFacts
@@ -1643,6 +1644,19 @@
     } catch (e) { host.innerHTML = `<div class="pp-empty">${esc(e.message)}</div>`; }
   }
 
+  // The current Mahadasha key for a domain, matching the server's mdPeriodKey()
+  // exactly ("md:<lord>:<years-without-spaces>"). Used to tell whether a cached
+  // domain report was written for the CURRENT MD or a past one.
+  function currentMdKey(domainKey) {
+    try {
+      const f = window.currentData && window.currentData.analysis && window.currentData.analysis.domainFacts
+                && window.currentData.analysis.domainFacts[domainKey];
+      const c = f && f.dashaTiming && f.dashaTiming.current;
+      if (!c || !c.lord) return null;
+      return "md:" + c.lord + ":" + String(c.years == null ? "" : c.years).replace(/\s+/g, "");
+    } catch (e) { return null; }
+  }
+
   async function openDomainReport(domainKey) {
     const host = $("domainReport"); if (!host) return;
     try { primeAudio(); } catch (_) {}   // unlock audio inside the click gesture, for the ready-chime
@@ -1656,6 +1670,13 @@
       const _noCache = (domainKey === "exempted") || _previewAsCustomer;
       const cached = _noCache ? null : await srv({ action:"fetch", chartId: cid, item, lang:"en" });
       let sections = cached && cached.sections;
+      // Period-aware cache: if the cached report was written for a PAST Mahadasha,
+      // the reading has moved on — drop the cache and regenerate, which hits the
+      // paywall for the current MD. A null stored period = legacy/owner cache → keep.
+      if (sections && cached.period) {
+        const curKey = currentMdKey(domainKey);
+        if (curKey && cached.period !== curKey) { sections = null; }
+      }
       let freshlyGenerated = false;
       if (!sections) {
         const facts = (window.currentData && window.currentData.analysis
