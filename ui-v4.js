@@ -1561,6 +1561,7 @@ const CONSULT_CONFIG = {
     const contactBtn = document.getElementById("contactSubmitBtn");
     if (contactBtn) {
       contactBtn.addEventListener("click", function () {
+        var _T = function (k, fb) { try { var v = window.t && window.t(k); return (v && v !== k) ? v : fb; } catch (e) { return fb; } };
         const status = document.getElementById("contactStatus");
         const name = (document.getElementById("contactName") || {}).value || "";
         const email = (document.getElementById("contactEmail") || {}).value || "";
@@ -1589,11 +1590,11 @@ const CONSULT_CONFIG = {
               const el = document.getElementById(id); if (el) el.value = "";
             });
           } else {
-            if (status) { status.textContent = (res && res.error) || "Could not send. Please try again."; status.style.color = "var(--danger)"; }
+            if (status) { status.textContent = (res && res.error) || _T("c_err_send","Could not send. Please try again."); status.style.color = "var(--danger)"; }
           }
         }).catch(function () {
           contactBtn.disabled = false;
-          if (status) { status.textContent = "Could not send. Please try again."; status.style.color = "var(--danger)"; }
+          if (status) { status.textContent = _T("c_err_send","Could not send. Please try again."); status.style.color = "var(--danger)"; }
         });
       });
     }
@@ -1620,15 +1621,16 @@ const CONSULT_CONFIG = {
         const status = document.getElementById("consultStatus");
         const val = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); };
         const name = val("consultName"), email = val("consultEmail"), phone = val("consultPhone");
+        var _T = function (k, fb) { try { var v = window.t && window.t(k); return (v && v !== k) ? v : fb; } catch (e) { return fb; } };
         if (!name || !email || !phone) {
-          if (status) { status.textContent = "Please enter your name, email and mobile number."; status.style.color = "var(--danger)"; }
+          if (status) { status.textContent = _T("c_err_fields","Please enter your name, email and mobile number."); status.style.color = "var(--danger)"; }
           return;
         }
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-          if (status) { status.textContent = "Please enter a valid email — we reply there with the fee."; status.style.color = "var(--danger)"; }
+          if (status) { status.textContent = _T("c_err_email","Please enter a valid email — we reply there with the fee."); status.style.color = "var(--danger)"; }
           return;
         }
-        if (status) { status.textContent = "Sending..."; status.style.color = "var(--text-dim)"; }
+        if (status) { status.textContent = _T("c_sending","Sending..."); status.style.color = "var(--text-dim)"; }
         consultSendBtn.disabled = true;
         fetch("/api/consult", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -1646,11 +1648,11 @@ const CONSULT_CONFIG = {
             if (status) status.textContent = "";
             ["consultQuery"].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ""; });
           } else {
-            if (status) { status.textContent = (res && res.error) || "Could not send. Please try again."; status.style.color = "var(--danger)"; }
+            if (status) { status.textContent = (res && res.error) || _T("c_err_send","Could not send. Please try again."); status.style.color = "var(--danger)"; }
           }
         }).catch(function () {
           consultSendBtn.disabled = false;
-          if (status) { status.textContent = "Could not send. Please try again."; status.style.color = "var(--danger)"; }
+          if (status) { status.textContent = _T("c_err_send","Could not send. Please try again."); status.style.color = "var(--danger)"; }
         });
       });
     }
