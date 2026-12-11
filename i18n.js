@@ -109,7 +109,7 @@ const I18N = {
     intro_see_sample:  "See a sample report →",
     intro_see_sample_note: "A real example — with the final section locked.",
     howflow_head:      "From your birth details to your blueprint — in minutes",
-    intro_title:       "Your life, read from <span class='hl-gold'>your own charts.</span>",
+    intro_title:       "Your life, read from <span class='hl-gold'>your own birth chart.</span>",
     form_trust_pay:    "⚡ UPI · Cards · GPay · PhonePe &nbsp;·&nbsp; 🔒 No marketing, ever &nbsp;·&nbsp; 📄 Keep the PDF forever",
     intro_body_1:      "A plain-English Vedic reading built around one area of your life — marriage, career, health, wealth and more. No raw tables, no fear-selling. Just your chart, clearly explained.",
     intro_body_2:      "Every interpretation is generated from your specific chart, not generic zodiac text. The calculation uses the Swiss Ephemeris engine — the same precision standard used by NASA and professional Jyotish astrologers worldwide.",
