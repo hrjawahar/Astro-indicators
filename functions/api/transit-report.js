@@ -19,6 +19,8 @@
 
 const MODEL = "claude-sonnet-4-6";
 
+import { mayGenerate, safeEqual } from "./_paidgate.js";
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   if (!env.ANTHROPIC_API_KEY) return json({ error: "AI writer not configured (ANTHROPIC_API_KEY)." }, 500);
@@ -29,6 +31,19 @@ export async function onRequestPost(context) {
 
   const facts = body.facts;
   if (!facts || !facts.current) return json({ error: "Missing transit facts." }, 400);
+
+  // PAYMENT GATE: the paid Transit Report requires payment server-side (owner key
+  // bypasses). Prevents a direct API call from generating it free / burning cost.
+  const _ownerKey = env.OWNER_REPORT_KEY;
+  const _isOwner = _ownerKey && _ownerKey.length >= 16 && safeEqual(request.headers.get("X-Owner-Key"), _ownerKey);
+  if (!_isOwner) {
+    const ok = await mayGenerate(env, {
+      chartId: String(body.chartId || ""),
+      item: "transit_report",
+      paymentId: body.paymentId ? String(body.paymentId) : "",
+    });
+    if (!ok) { await new Promise(r => setTimeout(r, 600)); return json({ error: "This report requires payment." }, 402); }
+  }
 
   // Stream a heartbeat while the (long) report generates, then send the final
   // JSON after a "\n\u0000__RESULT__" marker. Returning the streaming Response

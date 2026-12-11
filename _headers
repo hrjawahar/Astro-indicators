@@ -1,0 +1,21 @@
+# Cloudflare Pages — security response headers for every route.
+# CSP is intentionally permissive on inline/eval (the app uses inline styles,
+# inline <script>, and libraries that may use eval for PDF export) but strict on
+# DOMAINS: only self, Razorpay (checkout/API) and Google Fonts can load, foreign
+# scripts/objects are blocked, and the page can't be framed (clickjacking).
+# ⚠️ After deploy, verify on the PREVIEW that Razorpay checkout opens, fonts load,
+#    reports render, and PDF/Word export works before relying on it in production.
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), accelerometer=(), gyroscope=()
+  Strict-Transport-Security: max-age=15552000
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' blob: https://*.razorpay.com; frame-src 'self' https://*.razorpay.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# API responses: never cache, and don't let them be framed or sniffed.
+/api/*
+  Cache-Control: no-store
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY

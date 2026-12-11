@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { verifyReportFaithfulness, violationCorrectionNote } from "./report-verify.js";
+import { mayGenerate } from "./_paidgate.js";
 import { safeEqual } from "../utils/discount-lib.js";
 
 const MODEL = "claude-sonnet-4-6";
@@ -79,6 +80,22 @@ export async function onRequestPost(context) {
   if (OWNER_ONLY_DOMAINS.has(domainKey) && audience !== "owner") {
     await new Promise(r => setTimeout(r, 600));
     return json({ error: "This module is restricted." }, 403);
+  }
+
+  // ── PAYMENT GATE (client audience) ──────────────────────────────────────────
+  // The paywall is enforced in the UI, but a direct API call could bypass it and
+  // generate a paid report free (and burn LLM cost). The server independently
+  // requires payment: a paid_reports row for (chartId, domain_<key>), or a
+  // Razorpay-verified paymentId. Owner mode (checked above) bypasses this.
+  if (audience !== "owner") {
+    const chartId = String(body.chartId || "");
+    const item = "domain_" + domainKey;
+    const paymentId = body.paymentId ? String(body.paymentId) : "";
+    const ok = await mayGenerate(env, { chartId, item, paymentId });
+    if (!ok) {
+      await new Promise(r => setTimeout(r, 600));
+      return json({ error: "This report requires payment." }, 402);
+    }
   }
 
   // Stream a heartbeat during the (long) generation, then send the final JSON after

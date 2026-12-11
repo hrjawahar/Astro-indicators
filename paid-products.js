@@ -1245,12 +1245,15 @@
     // (X-Owner-Key) and request the owner audience for domain reports. The server validates the key
     // against OWNER_REPORT_KEY; a customer (no key) always gets the client edition.
     const _ownerKey = (function(){ try{ return (localStorage.getItem("ai_owner_key")||"").trim(); }catch(e){ return ""; } })();
+    // chartId lets the server verify payment (a paid_reports row for this chart+item)
+    // before generating a paid report — the server-side half of the paywall.
+    const _cid = (function(){ try { return (typeof window.AI_chartId === "function") ? window.AI_chartId() : (window.AI_chartId || ""); } catch(e){ return ""; } })();
     const once = async () => {
       const headers = { "Content-Type": "application/json" };
-      let body = payload;
+      let body = Object.assign({ chartId: _cid }, payload);
       if (_ownerKey && !_previewAsCustomer) {
         headers["X-Owner-Key"] = _ownerKey;
-        if (/\/api\/domain-report\b/.test(url)) body = Object.assign({}, payload, { audience: "owner" });
+        if (/\/api\/domain-report\b/.test(url)) body = Object.assign({}, body, { audience: "owner" });
       }
       const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
       if (!res.ok || !res.body) {
