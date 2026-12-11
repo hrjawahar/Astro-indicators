@@ -1051,7 +1051,8 @@
     const tbuy = wrap.querySelector("#aiTransitBuy");
     function updateTransitBar() {
       const n = _tcart.size;
-      const price = n >= 3 ? P("transit_bundle", 999) : n * P("transit_saturn", 499);
+      // Transit tiers: 1 = ₹499, 2 = ₹699, 3 = ₹999. KEEP IN SYNC with order.js.
+      const price = n >= 3 ? P("transit_bundle", 999) : n === 2 ? 699 : n * P("transit_saturn", 499);
       if (n < 2) {
         if (tbar) tbar.classList.remove("active");
         if (tinfo) tinfo.innerHTML = n === 0
@@ -4451,7 +4452,8 @@
     const cid = window.AI_chartId();
     if (!cid) { alert(T("al_finalizing","Your chart is still finalizing (location not resolved yet). Please wait a moment and try again.")); return; }
     const n = items.length;
-    const amount = n >= 3 ? price("transit_bundle", 999) : n * price("transit_saturn", 499);
+    // Transit tiers: 1 = ₹499, 2 = ₹699, 3 = ₹999 (server re-computes in order.js).
+    const amount = n >= 3 ? price("transit_bundle", 999) : n === 2 ? 699 : n * price("transit_saturn", 499);
     const label = n + " Transit Reports — bundle";
     const unlockAll = (pid) => {
       window.AI_unlocked = window.AI_unlocked || {};

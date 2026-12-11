@@ -172,8 +172,8 @@ in the browser).
 ### 5.2 Transit reports
 
 - **₹499** per report.
-- **All three for ₹999** (so the third is effectively ₹1). Two transit reports are
-  just ₹998 — the bundle only rewards taking all three.
+- **Two for ₹699** (save ₹299), **all three for ₹999** (save ₹498). A clean ladder
+  — ₹499 → ₹699 → ₹999 — so every step adds real value.
 
 ### 5.3 How these numbers were decided
 

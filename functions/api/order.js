@@ -85,7 +85,8 @@ function bundleTierPrice(n) {
 // (so the third is effectively ₹1). Only three transit reports exist, so n maxes
 // at 3. KEEP IN SYNC with config.js / pricingConfig.json display.
 const TRANSIT_ITEMS = new Set(["transit_saturn", "transit_jupiter", "transit_rahuketu"]);
-function transitBundlePrice(n) { return n >= 3 ? 999 : n * 499; }
+// Transit tiers: 1 = ₹499 (single), 2 = ₹699, 3 = ₹999 (all three).
+function transitBundlePrice(n) { return n >= 3 ? 999 : n === 2 ? 699 : n * 499; }
 
 // ⚠️ KEEP IN SYNC — friendlyCode()/normalizeCode() exist in FOUR places (no
 //    build step, duplicated by design): site/referral-ui.js,
