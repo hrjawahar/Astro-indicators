@@ -63,6 +63,8 @@ const CONSULT_CONFIG = {
           if (typeof window.applyLanguage === "function") window.applyLanguage(code);
           // keep the chart-cell planet-name buttons in sync if present
           if (typeof window._currentLang !== "undefined") window._currentLang = code;
+          // re-render the JS-built domain/transit picker so its labels follow the language
+          if (typeof window.AI_renderDomainPicker === "function") { try { window.AI_renderDomainPicker(); } catch (e) {} }
           syncPlanetNameButtons(code);
           updateLangToggleLabel(code);
           langMenu.style.display = "none";

@@ -863,11 +863,18 @@
   // OWNER-ONLY preview toggle: when true, domain reports are fetched as the CLIENT edition (no
   // owner key, no shared cache) so the owner can see exactly what a paying customer receives.
   let _previewAsCustomer = false;
+  // Translation helpers for the JS-rendered picker: T(key, englishFallback) returns
+  // the current-language string; Tr(...) also fills {n}/{p}/{s} placeholders.
+  // The picker is re-rendered on a language switch (window.AI_renderDomainPicker),
+  // so these resolve to the active language every time.
+  function T(k, fb) { try { const v = window.t && window.t(k); return (v && v !== k) ? v : fb; } catch (e) { return fb; } }
+  function Tr(k, fb, repl) { let s = T(k, fb); if (repl) for (const p in repl) s = s.split("{" + p + "}").join(repl[p]); return s; }
+
   function renderDomainPicker() {
     const wrap = $("domainPicker"); if (!wrap) return;
     try { var _u = new URLSearchParams(location.search).get("disc"); if (_u && !window._ai_disc) { window._ai_disc = _u.trim().toUpperCase(); window._ai_disc_ok = false; } } catch (e) {}
     const ready = !!(window.currentData && window.currentData.chart);
-    if (!ready) { wrap.innerHTML = `<div class="pp-empty">Generate your chart first (Birth Data tab).</div>`; return; }
+    if (!ready) { wrap.innerHTML = `<div class="pp-empty">${esc(T("pp_empty_chart","Generate your chart first (Birth Data tab)."))}</div>`; return; }
     const P = price;
     const DOMAIN_BLURB = {
       self:"Your soul, character, and life-direction — read from D1 and D9.",
@@ -885,18 +892,18 @@
     // Any 3 → ₹2,999 · any 4 → ₹3,699 (volume tiers, mirrored server-side in
     // order.js). The three thematic packs are ready-made any-4 selections.
     const PACKS = {
-      family:    { label: "Settlement & Family", keys: ["marriage", "children", "mother", "wealth"], badge: "Most Popular" },
-      global:    { label: "Global & Career",     keys: ["career", "wealth", "foreign", "fortune"],  badge: "Pros & NRIs" },
-      wellbeing: { label: "Self & Wellbeing",    keys: ["self", "health", "siblings", "fortune"],   badge: "" },
+      family:    { label: T("pack_family","Settlement & Family"), keys: ["marriage", "children", "mother", "wealth"], badge: T("pack_badge_popular","Most Popular") },
+      global:    { label: T("pack_global","Global & Career"),     keys: ["career", "wealth", "foreign", "fortune"],  badge: T("pack_badge_pros","Pros & NRIs") },
+      wellbeing: { label: T("pack_wellbeing","Self & Wellbeing"), keys: ["self", "health", "siblings", "fortune"],   badge: "" },
     };
     const CLIENT_TIER = { 0: 0, 1: 1199, 2: 2398, 3: 2999, 4: 3699 };
     const bundlePriceClient = (n) => { if (n <= 4) return CLIENT_TIER[n] || 0; const p = Math.floor(n / 4), r = n % 4; return p * 3699 + (CLIENT_TIER[r] || 0); };
     const bundleCard = `
       <div class="ai-bundle-builder">
-        <div class="icc-q">Build a bundle &amp; save</div>
-        <span class="icc-hint">Tick <b>any 3 reports for ₹2,999</b> or <b>any 4 for ₹3,699</b> below — or start from a ready-made pack:</span>
+        <div class="icc-q">${esc(T("bundle_q","Build a bundle & save"))}</div>
+        <span class="icc-hint">${T("bundle_hint","Tick <b>any 3 reports for ₹2,999</b> or <b>any 4 for ₹3,699</b> below — or start from a ready-made pack:")}</span>
         <div class="ai-packs">
-          ${Object.keys(PACKS).map(p => `<button type="button" class="ai-pack-btn" data-pack="${p}">${PACKS[p].badge ? `<span class="ai-pack-badge">${esc(PACKS[p].badge)}</span>` : ""}<b>${esc(PACKS[p].label)}</b><span class="ai-pack-sub">4 reports · ₹3,699</span></button>`).join("")}
+          ${Object.keys(PACKS).map(p => `<button type="button" class="ai-pack-btn" data-pack="${p}">${PACKS[p].badge ? `<span class="ai-pack-badge">${esc(PACKS[p].badge)}</span>` : ""}<b>${esc(PACKS[p].label)}</b><span class="ai-pack-sub">${esc(T("pack_sub","4 reports · ₹3,699"))}</span></button>`).join("")}
         </div>
       </div>`;
     // Transit Reports — three focused, period-scoped products (Saturn, Jupiter,
@@ -905,17 +912,17 @@
     const trUnit = P("transit_saturn", 499);
     const trBundle = P("transit_bundle", 999);
     const TRANSITS = [
-      { planet: "saturn",   item: "transit_saturn",   glyph: "♄", label: "Saturn Transit",
-        blurb: "Where Saturn stands for you now — Sade Sati, Kantaka or Ashtama if one is live — with the dates and what this stretch asks of you." },
-      { planet: "jupiter",  item: "transit_jupiter",  glyph: "♃", label: "Jupiter Transit",
-        blurb: "Jupiter's year ahead — the houses it blesses with its aspect, and the growth and openings to make the most of." },
-      { planet: "rahuketu", item: "transit_rahuketu", glyph: "☊", label: "Rahu–Ketu Transit",
-        blurb: "The nodal axis — where life pulls you (Rahu) and where to let go (Ketu), read from both your Moon and your ascendant." },
+      { planet: "saturn",   item: "transit_saturn",   glyph: "♄", label: T("tr_label_saturn","Saturn Transit"),
+        blurb: T("tr_blurb_saturn","Where Saturn stands for you now — Sade Sati, Kantaka or Ashtama if one is live — with the dates and what this stretch asks of you.") },
+      { planet: "jupiter",  item: "transit_jupiter",  glyph: "♃", label: T("tr_label_jupiter","Jupiter Transit"),
+        blurb: T("tr_blurb_jupiter","Jupiter's year ahead — the houses it blesses with its aspect, and the growth and openings to make the most of.") },
+      { planet: "rahuketu", item: "transit_rahuketu", glyph: "☊", label: T("tr_label_rahuketu","Rahu–Ketu Transit"),
+        blurb: T("tr_blurb_rahuketu","The nodal axis — where life pulls you (Rahu) and where to let go (Ketu), read from both your Moon and your ascendant.") },
     ];
     const transitBlock = `
       <div class="ai-transit-sec" style="margin-top:20px;border-top:1px solid rgba(201,168,76,.28);padding-top:16px">
-        <div class="icc-q" style="font-size:16px">Transit Reports <span style="background:#2e7dff;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:middle;letter-spacing:.03em">LIVE</span></div>
-        <span class="icc-hint">Your live road ahead, one slow planet at a time. Each reading covers that planet's current transit and refreshes about 60 days before it moves — so you always read the latest. <b>₹${trUnit} each · all three for ₹${trBundle}</b>.</span>
+        <div class="icc-q" style="font-size:16px">${esc(T("tr_title","Transit Reports"))} <span style="background:#2e7dff;color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;vertical-align:middle;letter-spacing:.03em">LIVE</span></div>
+        <span class="icc-hint">${T("tr_hint","Your live road ahead, one slow planet at a time. Each reading covers that planet's current transit and refreshes about 60 days before it moves — so you always read the latest. <b>₹499 each · all three for ₹999</b>.")}</span>
         ${TRANSITS.map(t => { const _u = unlockedHere(t.item); return `
         <div class="icc-pick" data-transit="${t.planet}" style="margin-top:10px;border:1px solid rgba(46,125,255,.28);background:rgba(46,125,255,.045)">
           <input type="checkbox" class="ai-tcart-cb" data-tcart="${t.item}" aria-label="Add ${esc(t.label)} to the transit bundle"${_u ? " disabled" : ""}>
@@ -924,33 +931,35 @@
             <div class="icc-q">${esc(t.label)}</div>
             <span class="icc-hint">${esc(t.blurb)}</span>
           </div>
-          <button class="pp-pay${_u ? " pp-open" : ""}" data-transit-buy="${t.planet}" style="flex:0 0 auto">${_u ? "Open" : "₹" + trUnit}</button>
+          <button class="pp-pay${_u ? " pp-open" : ""}" data-transit-buy="${t.planet}" style="flex:0 0 auto">${_u ? esc(T("btn_open","Open")) : "₹" + trUnit}</button>
         </div>`; }).join("")}
-        <div class="ai-bundle-bar" id="aiTransitBar"><div class="ai-bundle-info" id="aiTransitInfo">Tick all three to bundle for ₹${trBundle}.</div><button type="button" class="pp-pay" id="aiTransitBuy" disabled>Bundle</button></div>
+        <div class="ai-bundle-bar" id="aiTransitBar"><div class="ai-bundle-info" id="aiTransitInfo">${esc(T("tr_bar_hint","Tick all three to bundle for ₹999."))}</div><button type="button" class="pp-pay" id="aiTransitBuy" disabled>${esc(T("bar_bundle","Bundle"))}</button></div>
       </div>`;
     const _dc = window._ai_disc || "";
     const discWidget = `
       <div class="ai-disc-wrap" style="border:1px dashed rgba(201,168,76,.55);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:rgba(201,168,76,.05)">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span style="font-weight:600;color:var(--ai-gold,#b0821f);font-size:13px">Have a discount code?</span>
+          <span style="font-weight:600;color:var(--ai-gold,#b0821f);font-size:13px">${esc(T("disc_have","Have a discount code?"))}</span>
           <input id="aiDiscInput" type="text" placeholder="AI-SAVE-XXXX-XXXX" value="${esc(_dc)}" ${_dc?"readonly":""} style="flex:1;min-width:150px;padding:6px 10px;border:1px solid #d8cba8;border-radius:7px;font-size:13px;text-transform:uppercase">
-          <button id="aiDiscApply" class="pp-pay ghost" style="flex:0 0 auto">${_dc?"Remove":"Apply"}</button>
+          <button id="aiDiscApply" class="pp-pay ghost" style="flex:0 0 auto">${_dc?esc(T("disc_remove","Remove")):esc(T("disc_apply","Apply"))}</button>
         </div>
-        <div id="aiDiscMsg" style="font-size:12px;margin-top:6px;color:${_dc?"#1a7f4b":"#888"}">${_dc?"\u2713 Code applied \u2014 your discount is shown at payment, on any report.":""}</div>
+        <div id="aiDiscMsg" style="font-size:12px;margin-top:6px;color:${_dc?"#1a7f4b":"#888"}">${_dc?esc(T("disc_applied","\u2713 Code applied \u2014 your discount is shown at payment, on any report.")):""}</div>
       </div>`;
     wrap.innerHTML = discWidget + bundleCard + DOMAIN_KEYS.map(k => {
       const _unl = unlockedHere(DOMAIN_ITEM(k));
+      const _lbl = T("dom_label_" + k, DOMAIN_LABELS[k]);
+      const _blurb = T("dom_blurb_" + k, DOMAIN_BLURB[k] || "");
       return `
       <div class="icc-pick" data-domain="${k}">
-        <input type="checkbox" class="ai-cart-cb" data-cart="${k}" aria-label="Add ${esc(DOMAIN_LABELS[k])} to bundle"${_unl ? " disabled" : ""}>
+        <input type="checkbox" class="ai-cart-cb" data-cart="${k}" aria-label="${esc(_lbl)}"${_unl ? " disabled" : ""}>
         <div class="icc-num">\u2726</div>
         <div style="flex:1">
-          <div class="icc-q">${esc(DOMAIN_LABELS[k])} Blueprint</div>
-          <span class="icc-hint">${esc(DOMAIN_BLURB[k]||"")}</span>
+          <div class="icc-q">${esc(_lbl)} ${esc(T("dom_suffix","Blueprint"))}</div>
+          <span class="icc-hint">${esc(_blurb)}</span>
         </div>
-        <button class="pp-pay${_unl ? " pp-open" : ""}" data-domain-buy="${k}" style="flex:0 0 auto">${_unl ? "Open" : "\u20B9" + P(DOMAIN_ITEM(k),1199)}</button>
+        <button class="pp-pay${_unl ? " pp-open" : ""}" data-domain-buy="${k}" style="flex:0 0 auto">${_unl ? esc(T("btn_open","Open")) : "\u20B9" + P(DOMAIN_ITEM(k),1199)}</button>
       </div>`; }).join("")
-      + `<div class="ai-bundle-bar" id="aiBundleBar"><div class="ai-bundle-info" id="aiBundleInfo">Tick 3+ reports above to bundle &amp; save.</div><button type="button" class="pp-pay" id="aiBundleBuy" disabled>Bundle</button></div>`
+      + `<div class="ai-bundle-bar" id="aiBundleBar"><div class="ai-bundle-info" id="aiBundleInfo">${esc(T("bar_hint_0","Tick 3+ reports above to bundle & save."))}</div><button type="button" class="pp-pay" id="aiBundleBuy" disabled>${esc(T("bar_bundle","Bundle"))}</button></div>`
       + transitBlock;
     // OWNER-ONLY: the Exempted preventive-care & vigilance module. Rendered ONLY when the owner key is
     // present in THIS browser; never part of DOMAIN_KEYS, so a public visitor never sees or buys it.
@@ -991,13 +1000,13 @@
       if (n < 2) {
         if (bar) bar.classList.remove("active");
         if (barInfo) barInfo.innerHTML = n === 0
-          ? "Tick 3+ reports above to bundle &amp; save."
-          : "1 selected — add 2 more for the ₹2,999 bundle.";
-        if (barBuy) { barBuy.disabled = true; barBuy.textContent = "Bundle"; }
+          ? esc(T("bar_hint_0","Tick 3+ reports above to bundle & save."))
+          : esc(T("bar_hint_1","1 selected — add 2 more for the ₹2,999 bundle."));
+        if (barBuy) { barBuy.disabled = true; barBuy.textContent = T("bar_bundle","Bundle"); }
       } else {
         if (bar) bar.classList.add("active");
-        if (barInfo) barInfo.innerHTML = `<b>${n} reports</b> · ₹${pr}` + (save > 0 ? ` <span class="ai-save">save ₹${save}</span>` : "");
-        if (barBuy) { barBuy.disabled = false; barBuy.textContent = `Buy ${n} for ₹${pr}`; }
+        if (barInfo) barInfo.innerHTML = `<b>${n} ${esc(T("bar_reports","reports"))}</b> · ₹${pr}` + (save > 0 ? ` <span class="ai-save">${esc(Tr("bar_save","save ₹{s}",{s:save}))}</span>` : "");
+        if (barBuy) { barBuy.disabled = false; barBuy.textContent = Tr("bar_buy","Buy {n} for ₹{p}",{n:n,p:pr}); }
       }
     }
     function setCart(keys) {
@@ -1046,14 +1055,14 @@
       if (n < 2) {
         if (tbar) tbar.classList.remove("active");
         if (tinfo) tinfo.innerHTML = n === 0
-          ? `Tick all three to bundle for ₹${P("transit_bundle", 999)}.`
-          : `1 selected — add 2 more for the ₹${P("transit_bundle", 999)} bundle.`;
-        if (tbuy) { tbuy.disabled = true; tbuy.textContent = "Bundle"; }
+          ? esc(T("tr_bar_hint","Tick all three to bundle for ₹999."))
+          : esc(T("tr_bar_hint1","1 selected — add 2 more for the ₹999 bundle."));
+        if (tbuy) { tbuy.disabled = true; tbuy.textContent = T("bar_bundle","Bundle"); }
       } else {
         if (tbar) tbar.classList.add("active");
         const save = n * P("transit_saturn", 499) - price;
-        if (tinfo) tinfo.innerHTML = `<b>${n} transit reports</b> · ₹${price}` + (save > 0 ? ` <span class="ai-save">save ₹${save}</span>` : "");
-        if (tbuy) { tbuy.disabled = false; tbuy.textContent = `Buy ${n} for ₹${price}`; }
+        if (tinfo) tinfo.innerHTML = `<b>${n} ${esc(T("tr_bar_reports","transit reports"))}</b> · ₹${price}` + (save > 0 ? ` <span class="ai-save">${esc(Tr("bar_save","save ₹{s}",{s:save}))}</span>` : "");
+        if (tbuy) { tbuy.disabled = false; tbuy.textContent = Tr("bar_buy","Buy {n} for ₹{p}",{n:n,p:price}); }
       }
     }
     wrap.querySelectorAll(".ai-tcart-cb").forEach(cb => {
@@ -4371,11 +4380,11 @@
   }
   async function payThenRun(item, amount, label, run, forcePay) {
     if (!window.currentData || !window.currentData.chart) {
-      alert("Generate your chart first (Birth Data tab)."); return;
+      alert(T("al_gen_first","Generate your chart first (Birth Data tab).")); return;
     }
     const cid = window.AI_chartId();
     if (!cid) {
-      alert("Your chart is still finalizing (location not resolved yet). Please wait a moment and try again.");
+      alert(T("al_finalizing","Your chart is still finalizing (location not resolved yet). Please wait a moment and try again."));
       return;
     }
     if (!forcePay) {
@@ -4394,21 +4403,21 @@
 
     window.startPayment({ item, amount, label: label + " — pay once & download", email, chartId: cid })
       .then(res => {
-        if (!res || !res.paymentId) { alert("Payment not completed."); return; }
+        if (!res || !res.paymentId) { alert(T("al_pay_incomplete","Payment not completed.")); return; }
         (window.AI_unlocked=window.AI_unlocked||{})[item]=cid;
         window.AI_lastPayment = window.AI_lastPayment || {};
         window.AI_lastPayment[item] = res.paymentId;
         run();
       })
-      .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
+      .catch(err => { if (err !== "dismissed") alert(T("al_pay_failed","Payment failed: ") + err); });
   }
 
   // Bundle checkout: buy a SET of domain reports in one payment (volume-tiered).
   // The price is recomputed server-side in order.js; this amount is display-only.
   async function payThenRunBundle(keys) {
-    if (!window.currentData || !window.currentData.chart) { alert("Generate your chart first (Birth Data tab)."); return; }
+    if (!window.currentData || !window.currentData.chart) { alert(T("al_gen_first","Generate your chart first (Birth Data tab).")); return; }
     const cid = window.AI_chartId();
-    if (!cid) { alert("Your chart is still finalizing (location not resolved yet). Please wait a moment and try again."); return; }
+    if (!cid) { alert(T("al_finalizing","Your chart is still finalizing (location not resolved yet). Please wait a moment and try again.")); return; }
     const items = keys.map(k => "domain_" + k);
     const n = items.length;
     const T = { 0: 0, 1: 1199, 2: 2398, 3: 2999, 4: 3699 };
@@ -4427,20 +4436,20 @@
     if (!email) return;
     window.startPayment({ items, amount, label, email, chartId: cid })
       .then(res => {
-        if (!res || !res.paymentId) { alert("Payment not completed."); return; }
+        if (!res || !res.paymentId) { alert(T("al_pay_incomplete","Payment not completed.")); return; }
         unlockAll(res.paymentId);
         renderDomainPicker();
-        alert("✓ " + n + " reports unlocked — open any of them below.");
+        alert(Tr("al_unlocked_n","✓ {n} reports unlocked — open any of them below.",{n:n}));
       })
-      .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
+      .catch(err => { if (err !== "dismissed") alert(T("al_pay_failed","Payment failed: ") + err); });
   }
 
   // Transit bundle checkout: buy a SET of transit reports in one payment. Price is
   // recomputed server-side in order.js (all-3 = ₹999); this amount is display-only.
   async function payThenRunTransitBundle(items) {
-    if (!window.currentData || !window.currentData.chart) { alert("Generate your chart first (Birth Data tab)."); return; }
+    if (!window.currentData || !window.currentData.chart) { alert(T("al_gen_first","Generate your chart first (Birth Data tab).")); return; }
     const cid = window.AI_chartId();
-    if (!cid) { alert("Your chart is still finalizing (location not resolved yet). Please wait a moment and try again."); return; }
+    if (!cid) { alert(T("al_finalizing","Your chart is still finalizing (location not resolved yet). Please wait a moment and try again.")); return; }
     const n = items.length;
     const amount = n >= 3 ? price("transit_bundle", 999) : n * price("transit_saturn", 499);
     const label = n + " Transit Reports — bundle";
@@ -4455,12 +4464,12 @@
     if (!email) return;
     window.startPayment({ items, amount, label, email, chartId: cid })
       .then(res => {
-        if (!res || !res.paymentId) { alert("Payment not completed."); return; }
+        if (!res || !res.paymentId) { alert(T("al_pay_incomplete","Payment not completed.")); return; }
         unlockAll(res.paymentId);
         renderDomainPicker();
-        alert("✓ " + n + " transit reports unlocked — open any of them below.");
+        alert(Tr("al_tr_unlocked_n","✓ {n} transit reports unlocked — open any of them below.",{n:n}));
       })
-      .catch(err => { if (err !== "dismissed") alert("Payment failed: " + err); });
+      .catch(err => { if (err !== "dismissed") alert(T("al_pay_failed","Payment failed: ") + err); });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -4473,6 +4482,8 @@
         "Life Indicators Report", buildLifeIndicators); }
     // Domain Reports — build the 7-karaka picker + wire each to pay→openDomainReport
     renderDomainPicker();
+    // Expose so a language switch can re-render the picker in the new language.
+    try { window.AI_renderDomainPicker = renderDomainPicker; } catch (e) {}
     // teasers render when the tabs are first opened
     document.querySelectorAll('.nav-tab[data-tab="lifeIndTab"], .nav-tab[data-tab="domainReportTab"]')
       .forEach(b => b.addEventListener("click", function () {

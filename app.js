@@ -618,6 +618,8 @@ function initLangSelector() {
       btns.forEach(b => b.classList.toggle("active", b.dataset.lang === _currentLang));
       // Re-render charts with new language if data is loaded
       if (typeof window.applyLanguage === "function") window.applyLanguage(_currentLang);
+      // Re-render the JS-built domain/transit picker so its labels follow the language
+      if (typeof window.AI_renderDomainPicker === "function") { try { window.AI_renderDomainPicker(); } catch (e) {} }
       if (currentData?.chart) renderChartScreen(currentData.chart);
       // Re-render planet screen too
       if (currentData?.chart) renderPlanetScreen(currentData.chart);
