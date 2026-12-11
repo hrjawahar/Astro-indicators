@@ -1172,9 +1172,9 @@ function buildUserPrompt(domainKey, facts, audience) {
       tipFacts: [
         "This reading is written for your CURRENT Mahadasha (main dasha period) and stays free to re-open for its whole span",
         "When that Mahadasha turns over, the astrology genuinely changes, so the fresh reading for the new phase is a NEW one-time payment",
-        "The new-phase reading refreshes about 60 days before the change, so you can read what is coming before it arrives",
+        "You only pay again when you want the reading for the new phase — there is no subscription and no time limit within the phase",
       ],
-      basis: "Access is tied to your running Mahadasha; a new main period means a fresh reading, refreshed ~60 days ahead.",
+      basis: "Access is tied to your running Mahadasha; a new main period means a fresh reading.",
     });
   }
   const qaBlock = qaSignals.length ? [
