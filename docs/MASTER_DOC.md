@@ -354,7 +354,7 @@ route them through the site's own server.
 - **Trust cues:** a free/no-signup badge, payment-method row, and a "Common Questions"
   rail that justifies the value before anyone pays.
 - **Footer tagline** (kept consistent everywhere): *"Built with classical precision
-  for a modern purpose."* and *"Built in India"* (with a small India flag).
+  for a modern purpose."* and *"Proudly built in India"* (with a small India flag).
 - **Novice help:** hovering the charts before entering birth details shows an instant
   tooltip guiding the person to fill their details first.
 
