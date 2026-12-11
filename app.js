@@ -565,11 +565,37 @@ function updateTabLocks() {
     const req = t.dataset.requires;
     const locked = (req === "chart" && !hasChart) || (req === "analysis" && !hasAnalysis);
     t.classList.toggle("tab-locked", locked);
-    if (locked) t.title = "Please fill your birth details first";
-    else t.removeAttribute("title");
+    if (locked) t.setAttribute("data-lock-msg", "Please fill your birth details first");
+    else t.removeAttribute("data-lock-msg");
   });
 }
 window.updateTabLocks = updateTabLocks;
+
+// Instant hover tooltip for locked tabs (no 1s native-title delay; fixed-position
+// so the nav's overflow can't clip it).
+(function initLockTooltip() {
+  let tip = null;
+  const hide = () => { if (tip) { tip.remove(); tip = null; } };
+  const show = (el) => {
+    hide();
+    tip = document.createElement("div");
+    tip.className = "ai-tip";
+    tip.textContent = el.getAttribute("data-lock-msg") || "Please fill your birth details first";
+    document.body.appendChild(tip);
+    const r = el.getBoundingClientRect();
+    tip.style.top = (r.bottom + 8) + "px";
+    tip.style.left = (r.left + r.width / 2) + "px";
+  };
+  document.addEventListener("mouseover", (e) => {
+    const t = e.target.closest && e.target.closest(".nav-tab.tab-locked");
+    if (t) show(t);
+  });
+  document.addEventListener("mouseout", (e) => {
+    const t = e.target.closest && e.target.closest(".nav-tab.tab-locked");
+    if (t) hide();
+  });
+  window.addEventListener("scroll", hide, true);
+})();
  tabs.forEach(tab => {
   tab.addEventListener("click", () => {
     const requires = tab.dataset.requires;

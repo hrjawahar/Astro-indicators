@@ -153,6 +153,13 @@ body {
 .footer-origin svg { vertical-align: -1px; margin-left: 6px; border-radius: 2px; }
 /* chart-dependent tabs before birth details are entered */
 .nav-tab.tab-locked { cursor: help; }
+.ai-tip {
+  position: fixed; transform: translateX(-50%);
+  background: #2a2650; color: var(--gold); border: 1px solid var(--gold);
+  padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  white-space: nowrap; z-index: 9999; pointer-events: none;
+  box-shadow: 0 8px 22px -8px rgba(0,0,0,0.6);
+}
 
 .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
